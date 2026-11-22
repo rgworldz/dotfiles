@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.17.0/stablebar.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.18.0/stablebar.schema.json",
   "bar": {
     "height": 30,
     "offset": 0,
@@ -16,67 +16,28 @@
   },
   "widgets": [
     {
-      "id": "apple",
+      "id": "widget-3bb7ccce",
       "position": "left",
-      "type": "appleMenu",
-      "click": "menu"
+      "type": "spacer"
     },
     {
-      "id": "sound",
-      "type": "audio",
-      "position": "right",
-      "style": {
-        "fontSize": 12
-      }
-    },
-    {
-      "id": "widget-94ce1dcb",
-      "position": "left",
-      "type": "workspaces",
-      "workspace": {
-        "windows": true,
-        "showApps": false,
-        "badges": "dot",
-        "focusedWindowStyle": null,
-        "indicatorStyle": {
-          "placement": "belowBar",
-          "background": {
-            "gradient": {
-              "angle": 90,
-              "colors": [
-                "@token.track",
-                "@token.critical"
-              ]
-            }
-          },
-          "height": 1
-        },
-        "style": {
-          "fontWeight": "light",
-          "fontSize": 13
-        },
-        "appStyle": {
-          "fontName": "JetBrainsMono Nerd Font",
-          "fontSize": 20
-        },
-        "indicator": "background"
-      },
+      "details": true,
+      "format": "E d MMM h:mm",
+      "id": "widget-2a839e70",
+      "position": "center",
+      "type": "clock",
+      "display": "all",
+      "timeZone": null,
       "style": {
         "fontName": "JetBrainsMono Nerd Font",
-        "fontWeight": "light",
         "fontSize": 12,
-        "foreground": "#f5f5f7ff",
-        "borderColor": null,
-        "accent": "@token.track"
-      },
-      "icon": "",
-      "background": null,
-      "tooltip": null
+        "fontWeight": "light"
+      }
     },
     {
       "details": true,
       "id": "widget-907ed3ae",
-      "position": "right",
+      "position": "center",
       "type": "battery",
       "style": {
         "fontName": "JetBrainsMono Nerd Font",
@@ -86,8 +47,19 @@
       "layout": null
     },
     {
+      "id": "Sound",
+      "type": "script",
+      "position": "center",
+      "interval": 1,
+      "command": "out=$(/opt/homebrew/bin/SwitchAudioSource -c); if echo \"$out\" | grep -qi 'airpods'; then icon='airpodspro'; else icon='speaker.wave.2.fill'; fi; printf '{\"text\":\"\",\"icon\":\"%s\"}\n' \"$icon\"",
+      "style": {
+        "fontSize": 12
+      },
+      "layout": null
+    },
+    {
       "id": "widget-f9181d5c",
-      "position": "right",
+      "position": "center",
       "type": "menuBarItems",
       "display": "all",
       "shown": [
@@ -118,29 +90,63 @@
       "icon": null
     },
     {
-      "details": true,
-      "format": "E d MMM h:mm",
-      "id": "widget-2a839e70",
-      "position": "right",
-      "type": "clock",
-      "display": "all",
-      "timeZone": null,
+      "id": "widget-2c945676",
+      "position": "center",
+      "type": "spacer"
+    },
+    {
+      "id": "widget-94ce1dcb",
+      "position": "notchLeft",
+      "type": "workspaces",
+      "workspace": {
+        "windows": true,
+        "showApps": true,
+        "badges": "dot",
+        "focusedWindowStyle": null,
+        "indicatorStyle": {
+          "placement": "belowBar",
+          "background": {
+            "gradient": {
+              "angle": 90,
+              "colors": [
+                "@token.track",
+                "@token.critical"
+              ]
+            }
+          },
+          "height": 1
+        },
+        "style": {
+          "fontWeight": "light",
+          "fontSize": 12
+        },
+        "appStyle": {
+          "fontName": "JetBrainsMono Nerd Font"
+        },
+        "indicator": "background"
+      },
       "style": {
         "fontName": "JetBrainsMono Nerd Font",
+        "fontWeight": "light",
         "fontSize": 12,
-        "fontWeight": "light"
-      }
+        "foreground": "#f5f5f7ff",
+        "borderColor": null,
+        "accent": "@token.track"
+      },
+      "icon": "",
+      "background": null,
+      "tooltip": null
     },
     {
       "id": "widget-b2e3b9c0",
-      "position": "left",
+      "position": "notchLeft",
       "type": "activeApp"
     }
   ],
   "workspaceSource": "aerospace",
   "packages": [
     {
-      "enabled": true,
+      "enabled": false,
       "id": "now-playing",
       "settings": {
         "barWidth": 160
@@ -156,28 +162,30 @@
       "version": "1.0.4"
     }
   ],
-  "widgetOrder": [
-    "apple",
-    "widget-94ce1dcb",
-    "widget-b2e3b9c0",
-    "now-playing",
-    "widget-907ed3ae",
-    "sound",
-    "widget-f9181d5c",
-    "widget-2a839e70"
-  ],
-  "widgetOverrides": {
-    "now-playing": {
-      "enabled": true,
-      "position": "right",
-      "style": {
-        "fontName": "JetBrainsMono Nerd Font",
-        "fontSize": 12,
-        "fontWeight": "light"
-      }
-    }
-  },
   "defaults": {
     "background": "#00000066"
-  }
+  },
+  "profiles": [
+    {
+      "configuration": {
+        "widgetOverrides": {
+          "widget-94ce1dcb": {
+            "style": {
+              "fontSize": 14,
+              "cornerRadius": 14
+            }
+          },
+          "widget-2a839e70": {
+            "style": {
+              "paddingVertical": 6
+            }
+          }
+        }
+      },
+      "name": "Built-in edits",
+      "when": {
+        "theme": "built-in"
+      }
+    }
+  ]
 }

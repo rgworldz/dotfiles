@@ -34,12 +34,12 @@ persistent-workspaces = [
 
 # Gaps between windows (inner-*) and between monitor edges (outer-*)
 [gaps]
-inner.horizontal = 10
-inner.vertical =   10
-outer.left =       10
-outer.bottom =     10
-outer.right =      10
-outer.top =        6
+inner.horizontal = 16
+inner.vertical =   16
+outer.left =       16
+outer.bottom =     16
+outer.right =      16
+outer.top =        8
 #outer.top = [{ monitor."M27UP" = 20 }, { monitor."Built-in Retina Display" = 10 }, 40]
 
 # 'main' binding mode declaration
@@ -122,3 +122,7 @@ run = "move-node-to-workspace 1"
 if.app-id = 'com.brave.Browser'
 run = "move-node-to-workspace 2"
 
+[[on-window-detected]]
+if.app-id = 'com.brave.Browser'
+if.window-title-regex-substring = '^$|Jupiter Wallet|chrome-extension://'
+run = ['layout floating']

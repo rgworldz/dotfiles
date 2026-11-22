@@ -20,6 +20,11 @@
    "global_shortcuts": {
       "toggle": "control+SPACE"
    },
+   "theme": {
+      "dark": {
+         "name": "catppuccin-macchiato"
+      }
+   },
    "telemetry": {
       "system_info": false
    },
@@ -67,7 +72,7 @@
       },
       "dictation": {
          "preferences": {
-            "model": "local:whisper-large-v3-turbo-q5_0",
+            "model": "local:parakeet-tdt-0.6b-v3-q8_0",
             "language": "auto",
             "sound": true,
             "pauseMedia": true,
