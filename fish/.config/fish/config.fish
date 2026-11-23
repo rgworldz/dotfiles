@@ -1,21 +1,30 @@
-# Common paths (Fish safely ignores non-existent paths)
-fish_add_path ~/.cargo/bin ~/.local/bin
+# ==============================================================================
+# 1. Environment & Paths (Universal)
+# ==============================================================================
 
-# OS-specific paths and tools
+# User paths (fish_add_path safely ignores non-existent directories)
+fish_add_path ~/.cargo/bin ~/.local/bin
+test -d /var/home/playtron/.lmstudio/bin; and fish_add_path /var/home/playtron/.lmstudio/bin
+
+# Global environment variables
+set -gx STARSHIP_CONFIG ~/.config/starship/starship.toml
+set -gx AGY_CLI_HIDE_ACCOUNT_INFO 1
+
+# OS-specific paths and platform tools
 switch (uname)
     case Darwin
-        # macOS (MacBook Air)
+        # macOS Homebrew
         fish_add_path /opt/homebrew/bin
         if test -x /opt/homebrew/bin/brew
             eval (/opt/homebrew/bin/brew shellenv)
         end
     case Linux
-        # KDE SuiPlay0x1 (supports Linuxbrew if installed)
+        # Linuxbrew (supports KDE SuiPlay0x1)
         if test -x /home/linuxbrew/.linuxbrew/bin/brew
             eval (/home/linuxbrew/.linuxbrew/bin/brew shellenv)
         end
 
-        # Linux compatibility wrappers for macOS pbcopy / pbpaste
+        # Linux clipboard compatibility wrappers for macOS pbcopy / pbpaste
         if not command -q pbcopy
             function pbcopy --description "Copy stdin to clipboard on Linux"
                 if set -q WAYLAND_DISPLAY; and command -q wl-copy
@@ -41,131 +50,146 @@ switch (uname)
         end
 end
 
-# Environment variables
-set -gx STARSHIP_CONFIG ~/.config/starship/starship.toml
 
-# Vi mode (use -g instead of -U in config.fish to prevent sync conflicts)
-set -g fish_key_bindings fish_vi_key_bindings
-
-# Interactive prompt & tools
+# ==============================================================================
+# 2. Interactive Session Configuration
+# ==============================================================================
 if status is-interactive
+
+    # --- Prompt & Keybindings ---
+    set -g fish_greeting
+    set -g fish_key_bindings fish_vi_key_bindings
+
     if command -q starship
         starship init fish | source
     end
+
     if command -q zoxide
         zoxide init fish | source
     end
-end
 
-# Disable welcome greeting
-function fish_greeting
-end
 
-# eza aliases
-if command -q eza
-    alias ls 'eza -lh --group-directories-first --icons=auto'
-    alias lsa 'ls -a'
-    alias lt 'eza --tree --level=2 --long --icons --git'
-    alias lta 'lt -a'
-end
-
-# Reload & sync config
-function reload
-    source ~/.config/fish/config.fish
-    and echo "config reloaded"
-end
-
-function dotsync --description "Sync dotfiles with GitHub"
-    set -l prev_dir (pwd)
-    cd ~/dotfiles
-    if test -n "$(git status --porcelain)"
-        git add .
-        git commit -m "Sync from "(hostname)
+    # --- Aliases & Abbreviations ---
+    # eza (modern ls)
+    if command -q eza
+        alias ls 'eza -lh --group-directories-first --icons=auto'
+        alias lsa 'ls -a'
+        alias lt 'eza --tree --level=2 --long --icons --git'
+        alias lta 'lt -a'
     end
-    git pull --rebase
-    and git push
-    cd $prev_dir
-    source ~/.config/fish/config.fish
-    echo "Dotfiles synced and reloaded!"
-end
 
-# Config shortcuts
-function fcf
-    nvim ~/.config/fish/config.fish
-end
+    # Git abbreviations
+    abbr -a gd "git diff"
+    abbr -a gds "git diff --staged"
+    abbr -a gdw "git diff --word-diff"  # Inline word changes (great for long TOML/JSON lines)
+    abbr -a dgd "git -C ~/dotfiles diff" # Quick dotfiles diff
 
-function kcf
-    nvim ~/.config/kitty/kitty.conf
-end
 
-function scf
-    nvim ~/.config/starship/starship.toml
-end
+    # --- Functions & Utilities ---
 
-function yzcf
-    nvim ~/.config/yazi/yazi.toml
-end
+    # Quick tool wrappers (passing $argv enables arguments like target directory for yazi)
+    function ff --description "Run fastfetch"
+        fastfetch $argv
+    end
 
-function sbcf
-    nvim ~/.config/stablebar/config.json
-end
+    function yz --description "Run yazi file manager"
+        yazi $argv
+    end
 
-# Fastfetch & Yazi shortcuts
-function ff
-    fastfetch
-end
+    # Dotfiles management & reload
+    function reload --description "Reload fish configuration"
+        source ~/.config/fish/config.fish
+        and echo "config reloaded"
+    end
 
-function yz
-    yazi
-end
+    function dotsync --description "Sync dotfiles with GitHub"
+        set -l prev_dir (pwd)
+        cd ~/dotfiles
+        if test -n "$(git status --porcelain)"
+            git add .
+            git commit -m "Sync from "(hostname)
+        end
+        git pull --rebase
+        and git push
+        cd $prev_dir
+        source ~/.config/fish/config.fish
+        echo "Dotfiles synced and reloaded!"
+    end
 
-# macOS-only tools (AeroSpace & Mole)
-if test (uname) = Darwin
-    function acf
+    # Configuration shortcuts (*cf)
+    function fcf --description "Edit fish config"
+        nvim ~/.config/fish/config.fish
+    end
+
+    function ffcf --description "Edit fastfetch config"
+        nvim ~/.config/fastfetch/config.jsonc
+    end
+
+    function bcf --description "Edit btop config"
+        nvim ~/.config/btop/btop.conf
+    end
+
+    function kcf --description "Edit kitty config"
+        nvim ~/.config/kitty/kitty.conf
+    end
+
+    function scf --description "Edit starship config"
+        nvim ~/.config/starship/starship.toml
+    end
+
+    function acf --description "Edit aerospace config"
         nvim ~/.config/aerospace/aerospace.toml
     end
 
-    function mostats --description "mo status" --wraps "mo status"
-        mo status
+    function yzcf --description "Edit yazi config"
+        nvim ~/.config/yazi/yazi.toml
     end
 
-    function moclean --description "mo clean" --wraps "mo clean"
-        mo clean
+    function sbcf --description "Edit stablebar config"
+        nvim ~/.config/stablebar/config.json
     end
 
-    function mouni --description "mo uninstall" --wraps "mo uninstall"
-        mo uninstall
+    # Homebrew shortcuts
+    if command -q brew
+        function bi --description "brew install" --wraps "brew install"
+            brew install $argv
+        end
+
+        function bs --description "brew search" --wraps "brew search"
+            brew search $argv
+        end
+
+        function bu --description "brew update + upgrade" --wraps "brew upgrade"
+            brew update
+            brew upgrade $argv
+        end
+
+        function br --description "brew uninstall" --wraps "brew uninstall"
+            brew uninstall $argv
+        end
+
+        function bl --description "brew list" --wraps "brew list"
+            brew list $argv
+        end
+
+        function bc --description "brew cleanup" --wraps "brew cleanup"
+            brew cleanup $argv
+        end
     end
+
+    # macOS Mole shortcuts
+    if test (uname) = Darwin; and command -q mo
+        function mostats --description "mo status" --wraps "mo status"
+            mo status $argv
+        end
+
+        function moclean --description "mo clean" --wraps "mo clean"
+            mo clean $argv
+        end
+
+        function mouni --description "mo uninstall" --wraps "mo uninstall"
+            mo uninstall $argv
+        end
+    end
+
 end
-
-# Homebrew shortcuts (loads automatically if brew is installed on macOS or Linux)
-if command -q brew
-    function bi --description "brew install" --wraps "brew install"
-        brew install $argv
-    end
-
-    function bs --description "brew search" --wraps "brew search"
-        brew search $argv
-    end
-
-    function bu --description "brew update + upgrade" --wraps "brew upgrade"
-        brew update
-        brew upgrade $argv
-    end
-
-    function br --description "brew uninstall" --wraps "brew uninstall"
-        brew uninstall $argv
-    end
-
-    function bl --description "brew list" --wraps "brew list"
-        brew list $argv
-    end
-
-    function bc --description "brew cleanup" --wraps "brew cleanup"
-        brew cleanup $argv
-    end
-end
-
-# Added by LM Studio CLI (lms)
-set -gx PATH $PATH /var/home/playtron/.lmstudio/bin
-# End of LM Studio CLI section

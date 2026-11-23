@@ -18,7 +18,7 @@
       "show_notice": false
    },
    "global_shortcuts": {
-      "toggle": "control+SPACE"
+      "toggle": "control+M"
    },
    "theme": {
       "dark": {
@@ -59,7 +59,7 @@
                "alias": "h:"
             },
             "browse-tabs": {
-               "shortcut": "control+\\"
+               "shortcut": "control+]"
             }
          }
       },

@@ -34,12 +34,12 @@ persistent-workspaces = [
 
 # Gaps between windows (inner-*) and between monitor edges (outer-*)
 [gaps]
-inner.horizontal = 16
-inner.vertical =   16
-outer.left =       16
-outer.bottom =     16
-outer.right =      16
-outer.top =        8
+inner.horizontal = 14
+inner.vertical =   14
+outer.left =       14
+outer.bottom =     14
+outer.right =      14
+outer.top =        14
 #outer.top = [{ monitor."M27UP" = 20 }, { monitor."Built-in Retina Display" = 10 }, 40]
 
 # 'main' binding mode declaration
@@ -64,7 +64,6 @@ cmd-alt-space = 'fullscreen'
 alt-shift-enter = 'fullscreen off'
 
 # Switch workspace
-cmd-0 = 'workspace 0'
 cmd-1 = 'workspace 1'
 cmd-2 = 'workspace 2'
 cmd-3 = 'workspace 3'
@@ -72,7 +71,6 @@ cmd-4 = 'workspace 4'
 cmd-5 = 'workspace 5'
 
 # Move window to workspace
-alt-shift-0 = 'move-node-to-workspace 0'
 alt-shift-1 = 'move-node-to-workspace 1'
 alt-shift-2 = 'move-node-to-workspace 2'
 alt-shift-3 = 'move-node-to-workspace 3'
@@ -118,11 +116,12 @@ l = ['join-with right', 'mode main']
 if.app-id = 'net.kovidgoyal.kitty'
 run = "move-node-to-workspace 1"
 
+# Specific Brave popups/extensions must precede the general rule
 [[on-window-detected]]
 if.app-id = 'com.brave.Browser'
-run = "move-node-to-workspace 2"
+if.window-title-regex-substring = '(?i)jupiter|chrome-extension://'
+run = 'layout floating'
 
 [[on-window-detected]]
 if.app-id = 'com.brave.Browser'
-if.window-title-regex-substring = '^$|Jupiter Wallet|chrome-extension://'
-run = ['layout floating']
+run = "move-node-to-workspace 2"
