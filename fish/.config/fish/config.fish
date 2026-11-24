@@ -50,7 +50,6 @@ switch (uname)
         end
 end
 
-
 # ==============================================================================
 # 2. Interactive Session Configuration
 # ==============================================================================
@@ -68,7 +67,6 @@ if status is-interactive
         zoxide init fish | source
     end
 
-
     # --- Aliases & Abbreviations ---
     # eza (modern ls)
     if command -q eza
@@ -81,9 +79,8 @@ if status is-interactive
     # Git abbreviations
     abbr -a gd "git diff"
     abbr -a gds "git diff --staged"
-    abbr -a gdw "git diff --word-diff"  # Inline word changes (great for long TOML/JSON lines)
+    abbr -a gdw "git diff --word-diff" # Inline word changes (great for long TOML/JSON lines)
     abbr -a dgd "git -C ~/dotfiles diff" # Quick dotfiles diff
-
 
     # --- Functions & Utilities ---
 
@@ -193,3 +190,14 @@ if status is-interactive
     end
 
 end
+
+# Added by T3 Code
+fish_add_path --append --path $HOME/.local/bin
+
+# >>> grok installer >>>
+fish_add_path $HOME/.grok/bin
+# <<< grok installer <<<
+
+# fish_add_path returns 1 when every directory is already on PATH.
+# That status is what `reload` would otherwise leave for the prompt.
+true

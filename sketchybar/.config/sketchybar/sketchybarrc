@@ -1,0 +1,19 @@
+#!/usr/bin/env lua
+
+local home = os.getenv("HOME")
+local config_dir = os.getenv("CONFIG_DIR") or (home .. "/.config/sketchybar")
+
+-- Add paths for sketchybar C module and lua files
+package.cpath = package.cpath .. ";" .. home .. "/.local/share/sketchybar_lua/?.so"
+package.cpath = package.cpath .. ";" .. config_dir .. "/helpers/?.so"
+package.path = package.path .. ";" .. config_dir .. "/?.lua"
+package.path = package.path .. ";" .. config_dir .. "/items/?.lua"
+
+local sbar = require("sketchybar")
+
+sbar.begin_config()
+require("init")
+sbar.hotload(true)
+sbar.end_config()
+
+sbar.event_loop()

@@ -1,0 +1,8 @@
+require("bar")
+require("default")
+require("items.spaces")
+require("items.front_app")
+require("items.clock")
+require("items.battery")
+require("items.wifi")
+require("items.volume")
