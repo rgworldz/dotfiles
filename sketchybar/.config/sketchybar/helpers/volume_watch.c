@@ -1,5 +1,6 @@
 #include <CoreAudio/CoreAudio.h>
 #include <CoreFoundation/CoreFoundation.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -90,9 +91,15 @@ static void write_state(void) {
   Float32 volume = 0;
   UInt32 muted = 0;
   UInt32 size = sizeof(volume);
-  AudioObjectGetPropertyData(g_device, &g_volume_addr, 0, NULL, &size, &volume);
+  // Some outputs (HDMI, DisplayPort, AirPlay) have no software volume. Without
+  // this check a failed read leaves volume at 0 and the bar shows "very low".
+  if (AudioObjectGetPropertyData(g_device, &g_volume_addr, 0, NULL, &size, &volume) != noErr) {
+    return;
+  }
   size = sizeof(muted);
-  AudioObjectGetPropertyData(g_device, &g_mute_addr, 0, NULL, &size, &muted);
+  if (AudioObjectGetPropertyData(g_device, &g_mute_addr, 0, NULL, &size, &muted) != noErr) {
+    muted = 0;
+  }
 
   char name[256];
   char source[8];
@@ -105,7 +112,12 @@ static void write_state(void) {
   if (!file) return;
   fprintf(file, "2 %d %d %s %s\n", muted ? 1 : 0, (int)(volume * 100.0f + 0.5f), source, name);
   fclose(file);
-  rename(tmp, g_path);
+  if (rename(tmp, g_path) != 0) return;
+
+  CFNotificationCenterRef center = CFNotificationCenterGetDistributedCenter();
+  CFNotificationCenterPostNotification(
+    center, CFSTR("com.rg8.sketchybar.volume"), NULL, NULL, true
+  );
 }
 
 static OSStatus on_change(AudioObjectID id, UInt32 count,
@@ -156,6 +168,12 @@ static OSStatus on_device(AudioObjectID id, UInt32 count,
 }
 
 int main(int argc, char** argv) {
+  // sbar.exec sets an alarm(60) in child processes before execvp.
+  // We must clear the alarm and ignore SIGALRM/SIGPIPE so this daemon stays alive.
+  alarm(0);
+  signal(SIGALRM, SIG_IGN);
+  signal(SIGPIPE, SIG_IGN);
+
   const char* path = argc > 1 ? argv[1] : "/tmp/sketchybar-volume-state";
   strncpy(g_path, path, sizeof g_path - 1);
 

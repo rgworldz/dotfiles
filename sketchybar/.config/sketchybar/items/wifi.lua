@@ -5,7 +5,7 @@ local disconnected_icon = utf8.char(0xf05aa)
 
 local wifi = sbar.add("item", "wifi", {
   position = "right",
-  update_freq = 10,
+  update_freq = 30,
   background = { drawing = false },
   label = { drawing = false },
   padding_left = 6,
@@ -35,15 +35,14 @@ local function read_ssid(callback)
       return
     end
 
-    local fallback = "system_profiler SPAirPortDataType 2>/dev/null"
-      .. " | awk '/Current Network Information:/{getline; print}'"
-      .. " | sed 's/^[[:space:]]*//;s/:$//'"
-    sbar.exec(fallback, function(result, fallback_code)
+    -- ipconfig omits the SSID when Wi-Fi is off or macOS hides it.
+    -- networksetup is cheap; system_profiler took seconds per call.
+    sbar.exec("networksetup -getairportnetwork en0 2>/dev/null", function(result, fallback_code)
       if fallback_code ~= 0 or type(result) ~= "string" then
         callback("")
         return
       end
-      callback(result)
+      callback(trim(result:match("Current Wi-Fi Network: ([^\n]*)")))
     end)
   end)
 end

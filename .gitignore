@@ -1,1 +1,5 @@
 fish/fish_variables
+
+# sketchybar build artifacts (machine/arch specific)
+sketchybar/.config/sketchybar/helpers/*.so
+sketchybar/.config/sketchybar/helpers/*.dSYM/

@@ -15,6 +15,10 @@ local volume = sbar.add("item", "volume", {
   padding_right = 6,
 })
 
+-- The helper posts this distributed notification whenever it rewrites the
+-- state file, so the item reacts to changes instead of polling for them.
+sbar.add("event", "volume_state", "com.rg8.sketchybar.volume")
+
 local level = 0
 local muted = false
 local headphone = false
@@ -29,10 +33,12 @@ local function icon_for()
   if headphone then
     return headphone_on
   end
-  if level < 40 then
+  -- The medium glyph looks nearly identical to low at bar size, so only
+  -- treat the lower half of the range as "quiet".
+  if level <= 20 then
     return speaker_low
   end
-  if level < 70 then
+  if level < 50 then
     return speaker_mid
   end
   return speaker_high
@@ -79,11 +85,6 @@ local function read_state()
   apply()
 end
 
-local function watch_state()
-  read_state()
-  sbar.delay(0.1, watch_state)
-end
-
 local function shell_quote(value)
   return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
 end
@@ -112,16 +113,24 @@ local function ensure_watcher()
       .. shell_quote(source)
   )
 
-  -- A helper started before this version keeps writing mute and volume only.
-  -- Device changes then look unchanged, so replace it on every config load.
-  local pid = read_pid()
-  if pid and os.execute("kill -0 " .. pid .. " 2>/dev/null") == true then
-    os.execute("kill " .. pid .. " 2>/dev/null")
-  end
+  -- Kill any stray helper from a previous config load. A pid-file check alone
+  -- can miss one that was spawned but has not written its pid yet.
+  os.execute("pkill -f " .. shell_quote(helper_bin) .. " 2>/dev/null")
   sbar.exec("exec " .. shell_quote(helper_bin) .. " " .. shell_quote(state_path))
 end
 
-volume:subscribe("volume_change", read_state)
+-- Safety net: notifications cover every normal change. This also restarts a
+-- helper that died, so a crash cannot freeze the icon. Once a minute is cheap.
+local function poll()
+  local pid = read_pid()
+  if not pid or os.execute("kill -0 " .. pid .. " 2>/dev/null") ~= true then
+    ensure_watcher()
+  end
+  read_state()
+  sbar.delay(60, poll)
+end
+
+volume:subscribe({ "volume_state", "volume_change" }, read_state)
 volume:subscribe("system_woke", function()
   last_state = ""
   read_state()
@@ -134,4 +143,7 @@ volume:subscribe("mouse.clicked", function(env)
 end)
 
 ensure_watcher()
-watch_state()
+read_state()
+-- First poll is delayed: sbar.exec is async, so an immediate poll would see a
+-- stale pid file and start a second helper.
+sbar.delay(60, poll)

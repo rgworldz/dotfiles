@@ -1,7 +1,5 @@
 local sbar = require("sketchybar")
-
--- Maple Mono NF Bold at 14px advances 600/1000, so one cell is 8.4pt.
-local CELL = 8.4
+local colors = require("colors")
 
 local discharge_icons = {
   [0] = utf8.char(0xf008e),
@@ -33,14 +31,9 @@ local charge_icons = {
 
 local battery = sbar.add("item", "battery", {
   position = "right",
-  update_freq = 60,
+  update_freq = 300,
   background = { drawing = false },
-  label = {
-    string = "",
-    width = 0,
-    padding_left = 0,
-    padding_right = 0,
-  },
+  label = { drawing = false },
   icon = {
     font = {
       family = "Maple Mono NF",
@@ -52,15 +45,33 @@ local battery = sbar.add("item", "battery", {
   },
   padding_left = 6,
   padding_right = 8,
+  popup = {
+    align = "center",
+    background = {
+      color = 0xee181825,
+      border_color = 0x30ffffff,
+      border_width = 1,
+      corner_radius = 8,
+      blur_radius = 20,
+    },
+  },
 })
 
-local hovering = false
-local hide_pending = false
-local hide_generation = 0
-local open_width = 0
-local reading = {}
-local bounds = {}
-local bounds_at = 0
+local battery_popup = sbar.add("item", "battery.popup", {
+  position = "popup." .. battery.name,
+  icon = { drawing = false },
+  label = {
+    font = {
+      family = "Maple Mono NF",
+      style = "Bold",
+      size = 12.0,
+    },
+    color = colors.white,
+    padding_left = 8,
+    padding_right = 8,
+  },
+  background = { drawing = false },
+})
 
 local function level(percent)
   if percent >= 100 then
@@ -77,48 +88,6 @@ local function icon_for(percent, charging)
   return icons[level(percent)]
 end
 
-local function label_for(percent)
-  return string.format("%d%%", percent)
-end
-
-local function text_width(text)
-  local chars = utf8.len(text) or #text
-  return math.ceil(chars * CELL) + 4
-end
-
-local function sync_label(animated)
-  local text = ""
-  local width = 0
-  if reading.percent and hovering then
-    text = label_for(reading.percent)
-    width = text_width(text)
-  elseif reading.percent then
-    text = label_for(reading.percent)
-  end
-
-  battery:set({ label = { string = text } })
-  if width == open_width then
-    return
-  end
-
-  open_width = width
-  local padding = width > 0 and 4 or 0
-  local function apply()
-    battery:set({
-      label = {
-        width = width,
-        padding_left = padding,
-      },
-    })
-  end
-
-  if animated then
-    sbar.animate("tanh", 16, apply)
-  else
-    apply()
-  end
-end
-
 local function refresh()
   sbar.exec("pmset -g batt", function(output, code)
     if code ~= 0 or type(output) ~= "string" then
@@ -130,152 +99,57 @@ local function refresh()
       return
     end
 
-    reading.percent = percent
-    reading.charging = output:find("AC Power", 1, true) ~= nil
+    local charging = output:find("AC Power", 1, true) ~= nil
+    local status = output:match("%%;%s*([^;]+)") or ""
+    local remaining = output:match("(%d+:%d+)%s+remaining")
 
-    battery:set({ icon = { string = icon_for(percent, reading.charging) } })
-    sync_label(hovering)
+    local text = string.format("%d%%", percent)
+    if status:find("charging") and remaining then
+      text = string.format("%d%% • Charging (%s)", percent, remaining)
+    elseif status:find("charging") then
+      text = string.format("%d%% • Charging", percent)
+    elseif status:find("charged") then
+      text = string.format("%d%% • Fully Charged", percent)
+    elseif remaining then
+      text = string.format("%d%% • %s left", percent, remaining)
+    end
+
+    battery:set({ icon = { string = icon_for(percent, charging) } })
+    battery_popup:set({ label = { string = text } })
   end)
 end
 
-local point_path = "/tmp/sketchybar-mouse-point.xy"
-local helper_bin = "/tmp/sketchybar-mouse-point"
+local hide_generation = 0
 
-local function show_info()
-  hide_pending = false
+local function show_tooltip()
   hide_generation = hide_generation + 1
-  local was_hovering = hovering
-  hovering = true
-  sync_label(true)
-  if not was_hovering then
-    refresh()
-  end
+  refresh()
+  battery:set({ popup = { drawing = true } })
 end
 
 local function schedule_hide()
-  if hide_pending or not hovering then
-    return
-  end
-  hovering = false
-  hide_pending = true
   hide_generation = hide_generation + 1
   local generation = hide_generation
-  sbar.delay(0.35, function()
-    hide_pending = false
-    if generation ~= hide_generation or hovering then
-      return
+  -- 0.5s debounce gives smooth transition between icon and popup,
+  -- and dismisses cleanly after cursor moves away.
+  sbar.delay(0.5, function()
+    if generation == hide_generation then
+      battery:set({ popup = { drawing = false } })
     end
-    sync_label(true)
   end)
-end
-
-local function refresh_bounds()
-  local info = battery:query()
-  local next_bounds = {}
-  if info and info.bounding_rects then
-    for _, rect in pairs(info.bounding_rects) do
-      if rect.origin and rect.size then
-        next_bounds[#next_bounds + 1] = {
-          x = rect.origin[1],
-          y = rect.origin[2],
-          w = rect.size[1],
-          h = rect.size[2],
-        }
-      end
-    end
-  end
-  if #next_bounds > 0 then
-    bounds = next_bounds
-    bounds_at = os.time()
-  end
-end
-
-local function pointer_over_battery(x, y)
-  for _, rect in ipairs(bounds) do
-    -- The label grows to the left. Extra slop covers the bar edge below the icon,
-    -- which is where a pointer enters when it comes up from the desktop.
-    if x >= rect.x - 10 and x <= rect.x + rect.w + 10
-        and y >= rect.y - 6 and y <= rect.y + rect.h + 16 then
-      return true
-    end
-  end
-  return false
-end
-
-local function read_cursor()
-  local file = io.open(point_path, "r")
-  if not file then
-    return nil
-  end
-  local x, y = file:read("*n", "*n")
-  file:close()
-  if not x or not y then
-    return nil
-  end
-  return x, y
-end
-
-local function ensure_pointer_watcher()
-  local source = (os.getenv("CONFIG_DIR") or (os.getenv("HOME") .. "/.config/sketchybar"))
-    .. "/helpers/mouse_point.c"
-
-  local function shell_quote(value)
-    return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
-  end
-
-  os.execute(
-    "test "
-      .. shell_quote(helper_bin)
-      .. " -nt "
-      .. shell_quote(source)
-      .. " || clang -O2 -framework CoreGraphics -framework CoreFoundation -o "
-      .. shell_quote(helper_bin)
-      .. " "
-      .. shell_quote(source)
-  )
-
-  local alive = false
-  local pid_file = io.open(point_path .. ".pid", "r")
-  if pid_file then
-    local pid = pid_file:read("*n")
-    pid_file:close()
-    if pid and os.execute("kill -0 " .. pid .. " 2>/dev/null") == true then
-      alive = true
-    end
-  end
-  if not alive then
-    sbar.exec("exec " .. shell_quote(helper_bin) .. " " .. shell_quote(point_path))
-  end
-end
-
-local watch_tick = 0
-
-local function watch_pointer()
-  watch_tick = watch_tick + 1
-  local x, y = read_cursor()
-  if x then
-    if os.time() - bounds_at >= 2 or (hovering and watch_tick % 3 == 0) then
-      refresh_bounds()
-    end
-    if pointer_over_battery(x, y) then
-      if not hovering then
-        show_info()
-      end
-    elseif hovering then
-      schedule_hide()
-    end
-  end
-  sbar.delay(0.08, watch_pointer)
 end
 
 battery:subscribe({ "routine", "system_woke", "power_source_change" }, refresh)
 
-battery:subscribe("mouse.entered", show_info)
-battery:subscribe("mouse.clicked", show_info)
+battery:subscribe("mouse.entered", show_tooltip)
 battery:subscribe("mouse.exited", schedule_hide)
 battery:subscribe("mouse.exited.global", schedule_hide)
+battery:subscribe("mouse.clicked", function()
+  battery:set({ popup = { drawing = "toggle" } })
+end)
+
+battery_popup:subscribe("mouse.entered", show_tooltip)
+battery_popup:subscribe("mouse.exited", schedule_hide)
+battery_popup:subscribe("mouse.exited.global", schedule_hide)
 
 refresh()
-refresh_bounds()
-ensure_pointer_watcher()
-watch_pointer()
