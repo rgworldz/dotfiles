@@ -1,11 +1,12 @@
 local sbar = require("sketchybar")
+local layout = require("default")
 
 local clock = sbar.add("item", "clock", {
   position = "right",
+  padding_left = layout.right_spacing,
+  padding_right = layout.right_spacing,
   update_freq = 60,
   background = { drawing = false },
-  padding_left = 8,
-  padding_right = 4,
 })
 
 local function update()

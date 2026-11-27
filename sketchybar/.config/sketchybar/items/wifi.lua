@@ -1,15 +1,16 @@
 local sbar = require("sketchybar")
+local layout = require("default")
 
 local connected_icon = utf8.char(0xf05a9)
 local disconnected_icon = utf8.char(0xf05aa)
 
 local wifi = sbar.add("item", "wifi", {
   position = "right",
+  padding_left = layout.right_spacing,
+  padding_right = layout.right_spacing,
   update_freq = 30,
   background = { drawing = false },
   label = { drawing = false },
-  padding_left = 6,
-  padding_right = 6,
 })
 
 local function trim(value)

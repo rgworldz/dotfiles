@@ -1,4 +1,5 @@
 local sbar = require("sketchybar")
+local layout = require("default")
 
 local headphone_muted = utf8.char(0xf1850)
 local headphone_on = utf8.char(0xf184f)
@@ -9,10 +10,10 @@ local speaker_high = utf8.char(0xf057e)
 
 local volume = sbar.add("item", "volume", {
   position = "right",
+  padding_left = layout.right_spacing,
+  padding_right = layout.right_spacing,
   label = { drawing = false },
   background = { drawing = false },
-  padding_left = 6,
-  padding_right = 6,
 })
 
 -- The helper posts this distributed notification whenever it rewrites the
