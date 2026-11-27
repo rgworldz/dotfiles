@@ -121,6 +121,10 @@ end
 -- keyboard (idle small, session starts at that first input).
 local woke_at = nil
 
+-- Timestamp of a manual click reset; lets a pending sample() callback that was
+-- already in flight (idle read before the click) skip clobbering it.
+local click_reset_at = 0
+
 local function begin_away()
 	away = true
 	reminded = false
@@ -140,6 +144,11 @@ local function sample()
 		local now = os.time()
 		local gap = now - last_sample
 		last_sample = now
+
+		-- A click reset just landed; don't let a stale in-flight read undo it.
+		if now - click_reset_at < 1 then
+			return
+		end
 
 		if gap > max_gap_seconds then
 			-- The Mac slept (no ticks ran while the lid was closed). The CG idle
@@ -186,6 +195,13 @@ local function schedule()
 end
 
 reminder:subscribe("system_woke", sample)
+
+-- Clicking the widget resets the active-session counter (and any overdue nag).
+reminder:subscribe("mouse.clicked", function()
+	local now = os.time()
+	click_reset_at = now
+	begin_session(now, 0)
+end)
 
 ensure_idle_bin()
 schedule()
