@@ -2,13 +2,13 @@
 
 ## Goal
 
-Edit and make changes in my sketchybar widgets
+Make reminder widget clickable
 
 ## Current State
 
 - Completed: all basic widgets; Omarchy-style workspace cluster with the jelly-trail animation; mark and trail follow Scene's accent; bar text is 13pt with a 16pt Apple glyph; ~1px window-title nudge during workspace stretch fixed.
 - Completed this session: **pure glass bar** — `bar_bg = 0x00000000`, `blur_radius = 80`, 1px `bar_border = 0x33ffffff`, `shadow = true`; previously tried `0x80000000` + blur 50 contrast variant. See handoff.md.
-- No in-progress work.
+- Completed this session: **reminder widget clickable** — `mouse.clicked` resets active-session counter (`begin_session(os.time(), 0)` → `0m`, re-arm 50-min nag); `click_reset_at` guard stops async `sample()` clobbering the reset; single click sufficient (double harmless; user accepts double-click). See handoff.md.
 - Key file / Path: ~/dotfiles/sketchybar/.config/sketchybar/items/, ~/dotfiles/sketchybar/.config/sketchybar/
 
 ## Rules
