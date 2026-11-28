@@ -47,11 +47,8 @@ local function apply(ssid)
     return
   end
   last_icon = icon
-  wifi:set({
-    padding_left = layout.right_spacing,
-    padding_right = layout.right_spacing,
-    icon = { string = icon },
-  })
+  -- Padding never changes after init; only push the icon glyph.
+  wifi:set({ icon = { string = icon } })
 end
 
 local function read_ssid(callback)

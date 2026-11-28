@@ -38,6 +38,7 @@ local level = 0
 local muted = false
 local headphone = false
 local last_state = ""
+local last_icon = ""
 local state_path = "/tmp/sketchybar-volume-state"
 local helper_bin = "/tmp/sketchybar-volume-watch"
 
@@ -60,11 +61,14 @@ local function icon_for()
 end
 
 local function apply()
-  volume:set({
-    padding_left = layout.right_spacing,
-    padding_right = layout.right_spacing,
-    icon = { string = icon_for() },
-  })
+  local icon = icon_for()
+  -- Skip :set() when the icon glyph has not changed; prevents a redraw on
+  -- system_woke when the volume state file is unchanged.
+  if icon == last_icon then
+    return
+  end
+  last_icon = icon
+  volume:set({ icon = { string = icon } })
 end
 
 local function uses_headphone(source, name)

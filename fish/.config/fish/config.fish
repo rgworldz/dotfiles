@@ -67,6 +67,14 @@ if status is-interactive
         zoxide init fish | source
     end
 
+    # fzf (key bindings via PatrickF1/fzf.fish plugin)
+    if command -q fzf
+        fzf --fish | source
+        # Customise fzf.fish bindings (Ctrl+Alt+F=files, Ctrl+R=history,
+        # Ctrl+Alt+L=git log, Ctrl+Alt+S=git status, Ctrl+Alt+P=processes)
+        fzf_configure_bindings --directory=\cf --history=\cr --git_log=\cl --git_status=\cs --processes=\cp
+    end
+
     # --- Aliases & Abbreviations ---
     # eza (modern ls)
     if command -q eza

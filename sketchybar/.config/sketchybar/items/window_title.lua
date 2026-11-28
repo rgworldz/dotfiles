@@ -38,9 +38,10 @@ os.execute("mkdir -p " .. shell_quote(icon_cache_dir))
 local window_title = sbar.add("item", "window_title", {
 	position = "left",
 	-- The watcher handles kitty panes and front_app_switched handles everything
-	-- else. This routine tick is only a fallback for Ardia and a dead watcher,
-	-- so a 30s cadence is plenty and cuts the timer wakeups by 6x.
-	update_freq = 30,
+	-- else. This routine tick is only a fallback for Ardia and a dead watcher;
+	-- a 120s cadence is plenty — Ardia tab titles are slow-moving and the 60s
+	-- watchdog already restarts a dead kitty watcher within a minute.
+	update_freq = 120,
 	icon = { drawing = false },
 	label = { padding_left = 6 },
 	background = { drawing = false },
@@ -127,6 +128,7 @@ local function resolve_title(app_name, callback)
 end
 
 local function show_with_icon(display_name, icon_path)
+	-- Single :set() — the split call was two IPC redraws per app switch.
 	window_title:set({
 		drawing = true,
 		icon = { drawing = false },
@@ -140,12 +142,8 @@ local function show_with_icon(display_name, icon_path)
 			height = 20,
 			corner_radius = 4,
 			color = 0x00000000,
-			image = icon_path,
-		},
-	})
-	window_title:set({
-		background = {
 			image = {
+				string = icon_path,
 				scale = 0.42,
 				drawing = true,
 			},
