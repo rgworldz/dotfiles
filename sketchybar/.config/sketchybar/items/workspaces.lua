@@ -6,18 +6,34 @@ local layout = require("default")
 -- default item margin is not added again, and focus changes do not resize
 -- the row the way the old pill highlight did.
 local pad = layout.spacing
+local slot_pad = 6
 
--- Mono keeps the digits in one cell. icon.width is the whole slot, padding
--- included, so a thin "1" and a wider digit stay centered in the same gap.
+-- Mono keeps each numeral centered in its own box sized to its character
+-- count (with 9px minimum for the 13pt active mark) so gaps stay even.
+local numeral_font = {
+  family = "JetBrainsMono Nerd Font Mono",
+  style = "Regular",
+  size = 10.5,
+}
 local glyph_font = {
   family = "JetBrainsMono Nerd Font Mono",
   style = "Regular",
   size = 13.0,
 }
--- 9 is the 13pt active-mark box (path 7.8). Digits only box to 7 wide, so
--- the mark sets the slot. Path box is uint32(width + 1.5).
-local glyph_box = 9
-local slot = glyph_box + pad * 2
+
+local workspace_count = 4
+local roman_numerals = { "I", "II", "III", "IV" }
+local slot_boxes = { 9, 13, 19, 13 }
+local slot_widths = {}
+local slot_x = {}
+local total_width = 0
+for sid = 1, workspace_count do
+  local box = slot_boxes[sid] or 19
+  local width = box + slot_pad * 2
+  slot_widths[sid] = width
+  slot_x[sid] = total_width
+  total_width = total_width + width
+end
 
 -- The mono apple is shrunk into one cell, so the logo uses the full nerd
 -- glyph. 16pt keeps the logo clearly larger than the 13pt digits: ink is
@@ -26,15 +42,13 @@ local slot = glyph_box + pad * 2
 local apple_font = {
   family = "JetBrainsMono Nerd Font",
   style = "Regular",
-  size = 16.0,
+  size = 18.0,
 }
 local apple_slot = 12 + pad * 2
 
 -- Font Awesome apple, and Omarchy's active workspace glyph (md-square-rounded).
 local apple_icon = utf8.char(0xF179)
 local active_icon = utf8.char(0xF14FB)
-
-local workspace_count = 4
 
 -- The mark and the jelly trail use the Scene accent, not a fixed white.
 -- Scene rewrites scene-theme.conf; active_border_color is the same color it
@@ -109,12 +123,17 @@ local function frames(seconds)
   return math.max(1, math.floor(seconds * frame_rate + 0.5))
 end
 
+local function span_geometry(lo, hi)
+  local left = slot_x[lo] + slot_pad - total_width
+  local right = slot_x[hi] + slot_pad + slot_boxes[hi] - total_width
+  return left, right - left
+end
+
 -- The mark sits after the last workspace. padding_left pulls its left edge
 -- over a slot; padding_right returns that width so the title does not move.
 -- lo and hi are the slots the body currently covers. A resting mark is lo == hi.
 local function cursor_place(lo, hi, icon_color, body_color, align)
-  local left = (lo - workspace_count - 1) * slot + pad
-  local width = (hi - lo) * slot + glyph_box
+  local left, width = span_geometry(lo, hi)
   return {
     padding_left = left,
     padding_right = -left - width,
@@ -274,21 +293,25 @@ local function apply_focus(focused)
   local theme_at_move = theme_generation
   show_digits(nil)
 
+  local origin_left, origin_width = span_geometry(origin, origin)
+  local stretch_left, stretch_width = span_geometry(lo, hi)
+  local dest_left, dest_width = span_geometry(destination, destination)
+
   local stretch_from = {
-    left = (origin - workspace_count - 1) * slot + pad,
-    width = glyph_box,
+    left = origin_left,
+    width = origin_width,
     body = clear_trail(),
     align = align,
   }
   local stretch_to = {
-    left = (lo - workspace_count - 1) * slot + pad,
-    width = (hi - lo) * slot + glyph_box,
+    left = stretch_left,
+    width = stretch_width,
     body = trail_color(),
     align = align,
   }
   local settle_to = {
-    left = (destination - workspace_count - 1) * slot + pad,
-    width = glyph_box,
+    left = dest_left,
+    width = dest_width,
     body = clear_trail(),
     align = align,
   }
@@ -339,13 +362,13 @@ for sid = 1, workspace_count do
     padding_left = 0,
     padding_right = 0,
     icon = {
-      string = id,
-      font = glyph_font,
+      string = roman_numerals[sid] or id,
+      font = numeral_font,
       color = colors.white,
       align = "center",
-      width = slot,
-      padding_left = pad,
-      padding_right = pad,
+      width = slot_widths[sid],
+      padding_left = slot_pad,
+      padding_right = slot_pad,
     },
     label = { drawing = false },
     background = { drawing = false },

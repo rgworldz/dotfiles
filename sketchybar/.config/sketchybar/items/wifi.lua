@@ -10,7 +10,21 @@ local wifi = sbar.add("item", "wifi", {
   padding_right = layout.right_spacing,
   update_freq = 30,
   background = { drawing = false },
-  label = { drawing = false },
+  icon = {
+    font = {
+      family = "JetBrainsMono Nerd Font",
+      style = "Regular",
+      size = 14.0,
+    },
+  },
+  label = {
+    drawing = false,
+    font = {
+      family = "JetBrainsMono Nerd Font",
+      style = "Regular",
+      size = 14.0,
+    },
+  },
 })
 
 local function trim(value)
@@ -21,6 +35,8 @@ local function apply(ssid)
   ssid = trim(ssid)
   local connected = ssid ~= "" and not ssid:find("not associated", 1, true)
   wifi:set({
+    padding_left = layout.right_spacing,
+    padding_right = layout.right_spacing,
     icon = { string = connected and connected_icon or disconnected_icon },
   })
 end

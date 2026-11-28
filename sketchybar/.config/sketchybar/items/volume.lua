@@ -12,7 +12,21 @@ local volume = sbar.add("item", "volume", {
   position = "right",
   padding_left = layout.right_spacing,
   padding_right = layout.right_spacing,
-  label = { drawing = false },
+  icon = {
+    font = {
+      family = "JetBrainsMono Nerd Font",
+      style = "Regular",
+      size = 14.0,
+    },
+  },
+  label = {
+    drawing = false,
+    font = {
+      family = "JetBrainsMono Nerd Font",
+      style = "Regular",
+      size = 14.0,
+    },
+  },
   background = { drawing = false },
 })
 
@@ -46,7 +60,11 @@ local function icon_for()
 end
 
 local function apply()
-  volume:set({ icon = { string = icon_for() } })
+  volume:set({
+    padding_left = layout.right_spacing,
+    padding_right = layout.right_spacing,
+    icon = { string = icon_for() },
+  })
 end
 
 local function uses_headphone(source, name)
@@ -128,6 +146,8 @@ local function poll()
     ensure_watcher()
   end
   read_state()
+  -- Keep the icon-only item's spacing stable if another update resets it.
+  apply()
   sbar.delay(60, poll)
 end
 

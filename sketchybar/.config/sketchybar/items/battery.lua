@@ -36,7 +36,21 @@ local battery = sbar.add("item", "battery", {
 	padding_right = layout.right_spacing,
 	update_freq = 300,
 	background = { drawing = false },
-	label = { drawing = false },
+	icon = {
+		font = {
+			family = "JetBrainsMono Nerd Font",
+			style = "Regular",
+			size = 14.0,
+		},
+	},
+	label = {
+		drawing = false,
+		font = {
+			family = "JetBrainsMono Nerd Font",
+			style = "Regular",
+			size = 14.0,
+		},
+	},
 	popup = {
 		align = "center",
 		background = {
@@ -56,7 +70,7 @@ local battery_popup = sbar.add("item", "battery.popup", {
 		font = {
 			family = "JetBrainsMono Nerd Font",
 			style = "Regular",
-			size = 13.0,
+			size = 14.0,
 		},
 		color = colors.white,
 		padding_left = 8,

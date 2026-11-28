@@ -1,3 +1,6 @@
+-- Disabled: keep this module inert even if another config still requires it.
+return
+
 local sbar = require("sketchybar")
 local colors = require("colors")
 local layout = require("default")
@@ -197,10 +200,20 @@ end
 reminder:subscribe("system_woke", sample)
 
 -- Clicking the widget resets the active-session counter (and any overdue nag).
-reminder:subscribe("mouse.clicked", function()
+reminder:subscribe("mouse.clicked", function(env)
 	local now = os.time()
+	local f = io.open("/tmp/reminder_click.log", "a")
+	if f then
+		f:write(string.format("click button=%s sender=%s name=%s now=%s\n", tostring(env and env.BUTTON), tostring(env and env.SENDER), tostring(env and env.NAME), tostring(now)))
+		f:close()
+	end
 	click_reset_at = now
 	begin_session(now, 0)
+	local g = io.open("/tmp/reminder_click.log", "a")
+	if g then
+		g:write(string.format("after-reset label=%s\n", tostring(now - session_start)))
+		g:close()
+	end
 end)
 
 ensure_idle_bin()

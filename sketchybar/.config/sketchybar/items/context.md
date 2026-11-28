@@ -2,7 +2,7 @@
 
 ## Goal
 
-Make reminder widget clickable
+Check my right side widgets padding and make it consistent.
 
 ## Current State
 
