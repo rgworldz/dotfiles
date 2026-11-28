@@ -139,16 +139,26 @@ local function ensure_watcher()
 end
 
 -- Safety net: notifications cover every normal change. This also restarts a
--- helper that died, so a crash cannot freeze the icon. Once a minute is cheap.
+-- helper that died, so a crash cannot freeze the icon. A ten-minute check is
+-- cheap and still recovers a dead helper quickly. The liveness probe uses
+-- sbar.exec instead of os.execute: a blocking shell spawn every poll stalls the
+-- Lua event loop, and the helper is event-driven anyway.
 local function poll()
   local pid = read_pid()
-  if not pid or os.execute("kill -0 " .. pid .. " 2>/dev/null") ~= true then
+  if not pid then
     ensure_watcher()
+    read_state()
+  else
+    sbar.exec("kill -0 " .. string.format("%d", pid) .. " 2>/dev/null", function(_, code)
+      if code ~= 0 then
+        ensure_watcher()
+      end
+      -- read_state applies on change; an unconditional apply here would repaint
+      -- the item every poll for no reason.
+      read_state()
+    end)
   end
-  read_state()
-  -- Keep the icon-only item's spacing stable if another update resets it.
-  apply()
-  sbar.delay(60, poll)
+  sbar.delay(600, poll)
 end
 
 volume:subscribe({ "volume_state", "volume_change" }, read_state)

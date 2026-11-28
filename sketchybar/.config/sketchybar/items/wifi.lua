@@ -4,11 +4,17 @@ local layout = require("default")
 local connected_icon = utf8.char(0xf05a9)
 local disconnected_icon = utf8.char(0xf05aa)
 
+local last_icon
+
 local wifi = sbar.add("item", "wifi", {
   position = "right",
   padding_left = layout.right_spacing,
   padding_right = layout.right_spacing,
-  update_freq = 30,
+  -- wifi_change and system_woke cover real transitions. This tick is only a
+  -- safety net, so it can be very slow: each one spawns ipconfig and sometimes
+  -- networksetup. The icon is a two-state connect/disconnect marker, so half
+  -- an hour of drift on a missed event costs nothing.
+  update_freq = 1800,
   background = { drawing = false },
   icon = {
     font = {
@@ -34,10 +40,17 @@ end
 local function apply(ssid)
   ssid = trim(ssid)
   local connected = ssid ~= "" and not ssid:find("not associated", 1, true)
+  local icon = connected and connected_icon or disconnected_icon
+  -- The routine tick only exists as a fallback; skip the redraw when the
+  -- icon has not changed, which is almost every tick.
+  if icon == last_icon then
+    return
+  end
+  last_icon = icon
   wifi:set({
     padding_left = layout.right_spacing,
     padding_right = layout.right_spacing,
-    icon = { string = connected and connected_icon or disconnected_icon },
+    icon = { string = icon },
   })
 end
 

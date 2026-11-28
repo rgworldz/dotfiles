@@ -8,28 +8,28 @@ local layout = require("default")
 local pad = layout.spacing
 local slot_pad = 6
 
--- Mono keeps each numeral centered in its own box sized to its character
--- count (with 9px minimum for the 13pt active mark) so gaps stay even.
-local numeral_font = {
-  family = "JetBrainsMono Nerd Font Mono",
-  style = "Regular",
-  size = 10.5,
-}
+-- Mono keeps each shape centered in a uniform box sized for the 13pt glyph
+-- so gaps stay even across all workspaces.
 local glyph_font = {
   family = "JetBrainsMono Nerd Font Mono",
   style = "Regular",
   size = 13.0,
 }
 
-local workspace_count = 4
-local roman_numerals = { "I", "II", "III", "IV" }
-local slot_boxes = { 9, 13, 19, 13 }
+local shapes = {
+  [1] = { idle = "○", active = "●" },
+  [2] = { idle = "○", active = "●" },
+  [3] = { idle = "○", active = "●" },
+  [4] = { idle = "○", active = "●" },
+}
+
+local workspace_count = #shapes
+local slot_box = 9
 local slot_widths = {}
 local slot_x = {}
 local total_width = 0
 for sid = 1, workspace_count do
-  local box = slot_boxes[sid] or 19
-  local width = box + slot_pad * 2
+  local width = slot_box + slot_pad * 2
   slot_widths[sid] = width
   slot_x[sid] = total_width
   total_width = total_width + width
@@ -46,9 +46,8 @@ local apple_font = {
 }
 local apple_slot = 12 + pad * 2
 
--- Font Awesome apple, and Omarchy's active workspace glyph (md-square-rounded).
+-- Font Awesome apple.
 local apple_icon = utf8.char(0xF179)
-local active_icon = utf8.char(0xF14FB)
 
 -- The mark and the jelly trail use the Scene accent, not a fixed white.
 -- Scene rewrites scene-theme.conf; active_border_color is the same color it
@@ -125,19 +124,20 @@ end
 
 local function span_geometry(lo, hi)
   local left = slot_x[lo] + slot_pad - total_width
-  local right = slot_x[hi] + slot_pad + slot_boxes[hi] - total_width
+  local right = slot_x[hi] + slot_pad + slot_box - total_width
   return left, right - left
 end
 
 -- The mark sits after the last workspace. padding_left pulls its left edge
 -- over a slot; padding_right returns that width so the title does not move.
 -- lo and hi are the slots the body currently covers. A resting mark is lo == hi.
-local function cursor_place(lo, hi, icon_color, body_color, align)
+local function cursor_place(lo, hi, icon_color, body_color, align, icon_string)
   local left, width = span_geometry(lo, hi)
   return {
     padding_left = left,
     padding_right = -left - width,
     icon = {
+      string = icon_string,
       color = icon_color,
       align = align,
       width = width,
@@ -158,8 +158,8 @@ local focused_id
 local move_generation = 0
 local moving = false
 
-local function place_cursor(lo, hi, icon_color, body_color, align)
-  head:set(cursor_place(lo, hi, icon_color, body_color, align))
+local function place_cursor(lo, hi, icon_color, body_color, align, icon_string)
+  head:set(cursor_place(lo, hi, icon_color, body_color, align, icon_string))
 end
 
 -- Sketchybar rounds every animated number independently with (1-s)*a+s*b+0.5
@@ -239,7 +239,7 @@ local function recolor_if_resting()
   if not destination then
     return
   end
-  place_cursor(destination, destination, dot_color(), clear_trail(), "center")
+  place_cursor(destination, destination, dot_color(), clear_trail(), "center", shapes[destination].active)
 end
 
 -- Reread Scene's theme file. Recolor only at rest so a poll cannot fight the trail.
@@ -272,7 +272,7 @@ local function apply_focus(focused)
   if not origin or origin == destination then
     moving = false
     show_digits(focused)
-    place_cursor(destination, destination, dot_color(), clear_trail(), "center")
+    place_cursor(destination, destination, dot_color(), clear_trail(), "center", shapes[destination].active)
     return
   end
 
@@ -292,6 +292,7 @@ local function apply_focus(focused)
   moving = true
   local theme_at_move = theme_generation
   show_digits(nil)
+  head:set({ icon = { string = shapes[destination].active } })
 
   local origin_left, origin_width = span_geometry(origin, origin)
   local stretch_left, stretch_width = span_geometry(lo, hi)
@@ -318,13 +319,15 @@ local function apply_focus(focused)
 
   animate_cursor(generation, stretch_from, stretch_to, stretch_frames)
 
-  sbar.exec("sleep " .. string.format("%.3f", stretch_frames / frame_rate), function()
+  -- Lua timer instead of `sbar.exec("sleep ...")`: a workspace switch no
+  -- longer spawns two shell processes just to wait for the animation.
+  sbar.delay(stretch_frames / frame_rate, function()
     if generation ~= move_generation then
       return
     end
     show_digits(focused)
     animate_cursor(generation, stretch_to, settle_to, settle_frames)
-    sbar.exec("sleep " .. string.format("%.3f", settle_frames / frame_rate), function()
+    sbar.delay(settle_frames / frame_rate, function()
       if generation ~= move_generation then
         return
       end
@@ -362,8 +365,8 @@ for sid = 1, workspace_count do
     padding_left = 0,
     padding_right = 0,
     icon = {
-      string = roman_numerals[sid] or id,
-      font = numeral_font,
+      string = shapes[sid].idle,
+      font = glyph_font,
       color = colors.white,
       align = "center",
       width = slot_widths[sid],
@@ -385,17 +388,18 @@ end
 
 refresh_theme()
 
-local rest = cursor_place(1, 1, with_alpha(0, trail_rgb), with_alpha(0, trail_rgb), "center")
+local rest = cursor_place(1, 1, with_alpha(0, trail_rgb), with_alpha(0, trail_rgb), "center", shapes[1].active)
 rest.position = "left"
-rest.update_freq = 2
-rest.icon.string = active_icon
+-- The theme file only changes when Scene rewrites it, and system_woke refreshes
+-- it too. A 2-minute poll keeps the accent current without a wakeup every 30s.
+rest.update_freq = 120
 rest.icon.font = glyph_font
 rest.icon.padding_left = 0
 rest.icon.padding_right = 0
 rest.label = { drawing = false }
 head = sbar.add("item", "workspace.cursor", rest)
 
-head:subscribe("routine", function()
+head:subscribe({ "routine", "system_woke" }, function()
   refresh_theme()
 end)
 

@@ -37,7 +37,10 @@ os.execute("mkdir -p " .. shell_quote(icon_cache_dir))
 
 local window_title = sbar.add("item", "window_title", {
 	position = "left",
-	update_freq = 5,
+	-- The watcher handles kitty panes and front_app_switched handles everything
+	-- else. This routine tick is only a fallback for Ardia and a dead watcher,
+	-- so a 30s cadence is plenty and cuts the timer wakeups by 6x.
+	update_freq = 30,
 	icon = { drawing = false },
 	label = { padding_left = 6 },
 	background = { drawing = false },
@@ -167,20 +170,18 @@ local function show_without_icon(display_name)
 end
 
 local function with_window_count(callback)
-	sbar.exec("aerospace list-workspaces --focused 2>/dev/null", function(focused, code)
-		if code ~= 0 then
-			callback(0)
-			return
-		end
-		local cmd = "aerospace list-windows --workspace " .. shell_quote(trim(focused)) .. " --count 2>/dev/null"
-		sbar.exec(cmd, function(result, count_code)
-			if count_code ~= 0 then
+	-- One exec instead of two: the focused workspace is only needed to ask
+	-- aerospace for its window count, so resolve it in the same shell.
+	sbar.exec(
+		[[workspace=$(aerospace list-workspaces --focused 2>/dev/null) || exit 1; aerospace list-windows --workspace "$workspace" --count 2>/dev/null]],
+		function(result, code)
+			if code ~= 0 then
 				callback(0)
 				return
 			end
 			callback(tonumber(trim(result)) or 0)
-		end)
-	end)
+		end
+	)
 end
 
 local function ensure_icon(app_name, callback)
@@ -239,7 +240,7 @@ end
 
 -- Workspace changes only control visibility. Kitty pane switches are not app
 -- switches, so kitty_focus_watch.py triggers kitty_pane as the pane changes.
--- The 5s routine tick remains a fallback for Ardia and a dead watcher.
+-- The 30s routine tick remains a fallback for Ardia and a dead watcher.
 local function update_visibility()
 	with_window_count(function(count)
 		window_title:set({ drawing = count > 0 })
@@ -303,7 +304,9 @@ end
 
 sbar.add("event", "kitty_pane")
 
-local focus_watcher_alive
+-- Cached by watch_focus_watcher. The routine tick uses this to skip a kitty
+-- title lookup; the watchdog refreshes it once a minute.
+local watcher_ok = false
 
 window_title:subscribe({ "front_app_switched", "aerospace_workspace_change", "routine", "kitty_pane" }, function(env)
 	if env.SENDER == "aerospace_workspace_change" then
@@ -322,8 +325,9 @@ window_title:subscribe({ "front_app_switched", "aerospace_workspace_change", "ro
 		window_title:set({ label = { string = compact_title(title) } })
 	elseif env.SENDER == "routine" then
 		-- The watcher already tracks kitty panes. This tick is only for Ardia,
-		-- and for kitty if that watcher has died.
-		if current_app:lower() == "kitty" and focus_watcher_alive and focus_watcher_alive() then
+		-- and for kitty if that watcher has died. Liveness is cached from the
+		-- 60s watchdog so this tick never spawns a process of its own.
+		if current_app:lower() == "kitty" and watcher_ok then
 			return
 		end
 		refresh_title()
@@ -361,23 +365,39 @@ local function ensure_focus_watcher()
 	sbar.exec("exec " .. shell_quote(kitty_bin) .. " +runpy " .. shell_quote(code))
 end
 
-function focus_watcher_alive()
+-- One async probe instead of two blocking os.execute calls. Probing with
+-- kill -0 plus ps every 30s was itself a steady stream of shell wakeups.
+local function check_focus_watcher(callback)
 	local pid = read_focus_pid()
-	if not pid or os.execute("kill -0 " .. pid .. " 2>/dev/null") ~= true then
-		return false
+	if not pid then
+		callback(false)
+		return
 	end
-	-- A zombie still answers kill -0, and sketchybar does not always reap it.
-	if os.execute("ps -o stat= -p " .. pid .. " 2>/dev/null | grep -q Z") == true then
-		return false
-	end
-	return true
+	-- A zombie still answers kill -0, and sketchybar does not always reap it,
+	-- so also require a state that does not start with Z. Empty output (the
+	-- process vanished between the two commands) fails the grep as well.
+	sbar.exec(
+		"kill -0 "
+			.. string.format("%d", pid)
+			.. " 2>/dev/null && ps -o stat= -p "
+			.. string.format("%d", pid)
+			.. " 2>/dev/null | grep -q '^[^Z]'",
+		function(_, code)
+			callback(code == 0)
+		end
+	)
 end
 
 local function watch_focus_watcher()
-	if not focus_watcher_alive() then
-		ensure_focus_watcher()
-	end
-	sbar.delay(30, watch_focus_watcher)
+	check_focus_watcher(function(alive)
+		watcher_ok = alive
+		if not alive then
+			ensure_focus_watcher()
+		end
+	end)
+	-- The 30s routine tick falls back to a direct title lookup if the watcher
+	-- dies, so a 60s liveness check recovers quickly without a spawn every 30s.
+	sbar.delay(60, watch_focus_watcher)
 end
 
 ensure_focus_watcher()

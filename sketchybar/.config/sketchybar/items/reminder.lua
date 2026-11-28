@@ -1,5 +1,7 @@
 -- Disabled: keep this module inert even if another config still requires it.
-return
+-- A bare `return` here is a syntax error (return must end a block); `do return
+-- end` is valid Lua and still stops the file before any of the code below.
+do return end
 
 local sbar = require("sketchybar")
 local colors = require("colors")

@@ -2,9 +2,9 @@
 # focused pane and tells sketchybar only when the title changes.
 #
 # A full `ls` wakes kitty itself (~2ms). At 20Hz that was several percent of a
-# core all the time. While kitty is frontmost we poll at 5Hz, which still
-# notices a pane switch within a fifth of a second. While another app is
-# frontmost we only re-read a one-line file and do not touch kitty at all.
+# core all the time. While kitty is frontmost we poll at 2Hz, which still
+# notices a pane switch within half a second. While another app is frontmost we
+# only re-read a one-line file and do not touch kitty at all.
 import json
 import os
 import subprocess
@@ -12,8 +12,8 @@ import time
 
 PID_PATH = "/tmp/sketchybar-kitty-focus.pid"
 FRONT_APP_PATH = "/tmp/sketchybar-front-app"
-ACTIVE_SECONDS = 0.2
-IDLE_SECONDS = 0.5
+ACTIVE_SECONDS = 0.5
+IDLE_SECONDS = 1.0
 SOCKET_REFRESH_SECONDS = 5.0
 SHELLS = {
     "fish",

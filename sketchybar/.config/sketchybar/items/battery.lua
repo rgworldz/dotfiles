@@ -34,7 +34,11 @@ local battery = sbar.add("item", "battery", {
 	position = "right",
 	padding_left = layout.right_spacing,
 	padding_right = layout.right_spacing,
-	update_freq = 300,
+	-- Battery percent moves slowly and power_source_change covers plug/unplug,
+	-- so this is only a safety net for the 10% icon buckets. A bucket needs
+	-- ~50 minutes to change, so a 30-minute tick loses nothing and is 3x fewer
+	-- pmset spawns than the old 10-minute tick.
+	update_freq = 1800,
 	background = { drawing = false },
 	icon = {
 		font = {
@@ -58,7 +62,6 @@ local battery = sbar.add("item", "battery", {
 			border_color = 0x30ffffff,
 			border_width = 1,
 			corner_radius = 8,
-			blur_radius = 20,
 		},
 	},
 })
@@ -94,6 +97,9 @@ local function icon_for(percent, charging)
 	return icons[level(percent)]
 end
 
+local last_icon
+local last_text
+
 local function refresh()
 	sbar.exec("pmset -g batt", function(output, code)
 		if code ~= 0 or type(output) ~= "string" then
@@ -120,8 +126,17 @@ local function refresh()
 			text = string.format("%d%% • %s left", percent, remaining)
 		end
 
-		battery:set({ icon = { string = icon_for(percent, charging) } })
-		battery_popup:set({ label = { string = text } })
+		-- pmset runs every few minutes but the values rarely move. Setting an
+		-- identical string still triggers a redraw, so compare first.
+		local icon = icon_for(percent, charging)
+		if icon ~= last_icon then
+			last_icon = icon
+			battery:set({ icon = { string = icon } })
+		end
+		if text ~= last_text then
+			last_text = text
+			battery_popup:set({ label = { string = text } })
+		end
 	end)
 end
 
