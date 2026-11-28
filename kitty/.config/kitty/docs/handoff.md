@@ -6,7 +6,7 @@
 - `copy_on_select clipboard` is configured in `kitty.conf` and was confirmed working after troubleshooting.
 - The config includes `scene-theme.conf` and `current-theme.conf`.
 - Kitty version checked during troubleshooting: 0.51.1.
-- Tab shortcuts in `kitty.conf`: `Alt+T` opens a new tab (`new_tab`), and `Alt+W` closes the current tab (`close_tab`). On macOS, Alt is Option.
+- Tab shortcuts in `kitty.conf`: `Alt+T` opens a new tab (`new_tab`), `Alt+W` closes the current tab (`close_tab`), and `Alt+D` closes the current window/pane (`close_window`) — behaves like typing `exit`. On macOS, Alt is Option.
 - Window decorations are enabled: `hide_window_decorations no` in the `# Appearance` block. The titlebar is tinted by `macos_titlebar_color` from the active theme.
 - Appearance: `background_opacity 0.75`, `background_blur 70`, `window_padding_width 8`.
 - Tab bar uses a top, round powerline style with Nord pill colors (see the `# Tab bar` block in `kitty.conf`).
@@ -16,6 +16,7 @@
 
 ## Recent work
 
+- Added `Alt+D` → `close_window` keybinding (closes the current pane like typing `exit`; if it's the last pane the tab closes, last tab quits kitty).
 - Investigated copy-on-select not working. The setting was valid and present; reloading Kitty's config and selecting with the mouse resolved it.
 - Explained how to keep a handoff file current in Codex using project instructions or a reusable skill. No `AGENTS.md` or existing handoff file was found under the Kitty dotfiles paths searched.
 - Added Option/Alt+T to open a new tab and Option/Alt+W to close the current tab.
