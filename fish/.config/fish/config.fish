@@ -76,6 +76,10 @@ if status is-interactive
     end
 
     # --- Aliases & Abbreviations ---
+    if command -q nvim
+        alias vim 'nvim'
+    end
+
     # eza (modern ls)
     if command -q eza
         alias ls 'eza -lh --group-directories-first --icons=auto'
@@ -121,37 +125,33 @@ if status is-interactive
         echo "Dotfiles synced and reloaded!"
     end
 
-    # Configuration shortcuts (*cf)
-    function fcf --description "Edit fish config"
+    # Configuration shortcuts (*cfg)
+    function fcfg --description "Edit fish config"
         nvim ~/.config/fish/config.fish
     end
 
-    function ffcf --description "Edit fastfetch config"
+    function ffcfg --description "Edit fastfetch config"
         nvim ~/.config/fastfetch/config.jsonc
     end
 
-    function bcf --description "Edit btop config"
+    function bcfg --description "Edit btop config"
         nvim ~/.config/btop/btop.conf
     end
 
-    function kcf --description "Edit kitty config"
+    function kcfg --description "Edit kitty config"
         nvim ~/.config/kitty/kitty.conf
     end
 
-    function scf --description "Edit starship config"
+    function scfg --description "Edit starship config"
         nvim ~/.config/starship/starship.toml
     end
 
-    function acf --description "Edit aerospace config"
+    function acfg --description "Edit aerospace config"
         nvim ~/.config/aerospace/aerospace.toml
     end
 
-    function yzcf --description "Edit yazi config"
+    function yzcfg --description "Edit yazi config"
         nvim ~/.config/yazi/yazi.toml
-    end
-
-    function sbcf --description "Edit stablebar config"
-        nvim ~/.config/stablebar/config.json
     end
 
     # Homebrew shortcuts

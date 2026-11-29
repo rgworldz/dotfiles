@@ -120,14 +120,10 @@ run = "move-node-to-workspace 1"
 
 # Specific Brave popups/extensions must precede the general rule
 [[on-window-detected]]
-if.app-id = 'com.brave.Browser'
+if.app-id = 'net.imput.helium'
 if.window-title-regex-substring = '(?i)jupiter|chrome-extension://'
 run = 'layout floating'
 
 [[on-window-detected]]
-if.app-id = 'com.brave.Browser'
-run = "move-node-to-workspace 2"
-
-[[on-window-detected]]
-if.app-id = 'company.thebrowser.dia'
+if.app-id = 'net.imput.helium'
 run = "move-node-to-workspace 2"
