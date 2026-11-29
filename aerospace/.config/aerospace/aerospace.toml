@@ -38,13 +38,12 @@ persistent-workspaces = [
 
 # Gaps between windows (inner-*) and between monitor edges (outer-*)
 [gaps]
-inner.horizontal = 14
-inner.vertical =   14
-outer.left =       14
-outer.bottom =     14
-outer.right =      14
-outer.top =        14
-#outer.top = [{ monitor."M27UP" = 20 }, { monitor."Built-in Retina Display" = 10 }, 40]
+inner.horizontal = 8
+inner.vertical =   8
+outer.left =       8
+outer.bottom =     8
+outer.right =      8
+outer.top =        8
 
 # 'main' binding mode declaration
 [mode.main.binding]
