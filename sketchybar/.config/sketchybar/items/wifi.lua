@@ -20,7 +20,7 @@ local wifi = sbar.add("item", "wifi", {
 		font = {
 			family = "JetBrainsMono Nerd Font",
 			style = "Regular",
-			size = 14.0,
+			size = 15.0,
 		},
 	},
 	label = {

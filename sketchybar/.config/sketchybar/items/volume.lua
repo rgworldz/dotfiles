@@ -16,7 +16,7 @@ local volume = sbar.add("item", "volume", {
 		font = {
 			family = "JetBrainsMono Nerd Font",
 			style = "Regular",
-			size = 14.0,
+			size = 15.0,
 		},
 	},
 	label = {

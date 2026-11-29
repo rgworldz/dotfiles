@@ -77,9 +77,6 @@ if status is-interactive
     end
 
     # --- Aliases & Abbreviations ---
-    if command -q nvim
-        alias vim 'nvim'
-    end
 
     # eza (modern ls)
     if command -q eza
