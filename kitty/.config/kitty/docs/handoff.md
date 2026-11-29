@@ -2,29 +2,31 @@
 
 ## Current state
 
-- Kitty configuration lives in this directory. Main file: `kitty.conf`.
-- `copy_on_select clipboard` is configured in `kitty.conf` and was confirmed working after troubleshooting.
-- The config includes `scene-theme.conf` and `current-theme.conf`.
-- Kitty version checked during troubleshooting: 0.51.1.
-- Tab shortcuts in `kitty.conf`: `Alt+T` opens a new tab (`new_tab`), `Alt+W` closes the current tab (`close_tab`), and `Alt+D` closes the current window/pane (`close_window`) — behaves like typing `exit`. On macOS, Alt is Option.
-- Window decorations are enabled: `hide_window_decorations no` in the `# Appearance` block. The titlebar is tinted by `macos_titlebar_color` from the active theme.
-- Appearance: `background_opacity 0.75`, `background_blur 70`, `window_padding_width 8`.
-- Tab bar uses a top, round powerline style with Nord pill colors (see the `# Tab bar` block in `kitty.conf`).
-- Cursor: beam shape, no blink, `cursor_trail 1` with `cursor_trail_color none` so the trail follows the theme cursor color.
-- `listen_on unix:${TMPDIR}/kitty-{kitty_pid}.sock` is set for SketchyBar's active session title.
-- Stray empty files `[flags]` and `]` exist in this directory (created 2026-11-28), likely shell redirect typos. Not deleted yet.
+- Kitty configuration source is this directory (`~/dotfiles/kitty/.config/kitty/`). Live dir `~/.config/kitty` is not tree-folded: `kitty.conf` and `scene-theme.conf` are symlinks into this tree. `docs/` exists only here.
+- Kitty version checked: 0.51.1.
+- Shell: `shell fish`. Shell integration: `enabled no-sudo`.
+- Font: JetBrainsMono Nerd Font Mono, size 14 (`bold` / `italic` / `bold_italic` are `auto`).
+- `copy_on_select clipboard` is configured and was confirmed working after troubleshooting.
+- Appearance: `background_opacity 0.80`, `background_blur 60`, `window_padding_width 8`, `hide_window_decorations no`. The titlebar is tinted by `macos_titlebar_color` from the active theme.
+- Theme: `kitty.conf` includes `scene-theme.conf`, managed by Scene (currently Osaka Jade 1.0.0, dark). Scene overwrites that file. Do not put theme colors in `kitty.conf`.
+- `cursor_trail_color none` overrides Scene's hardcoded trail color so the trail follows the theme cursor color.
+- Cursor: beam, thickness 3, no blink, unfocused shape underline, `cursor_trail 1`, `focus_follows_mouse yes`.
+- Tab bar: Kitty defaults except `tab_bar_edge top`. No `tab_bar.py`. Tab colors come from `scene-theme.conf`.
+- Keys (macOS Alt is Option): `Alt+T` new tab, `Alt+W` close tab, `Alt+D` close window/pane (like typing `exit`), `Alt+Shift+Z` toggle stack layout, `Alt+1`–`Alt+4` goto tab.
+- `allow_remote_control yes`. `listen_on unix:${TMPDIR}/kitty-{kitty_pid}.sock` is set for SketchyBar's active session title.
+- Not part of this tree, and not included by `kitty.conf`: `~/.config/kitty/current-theme.conf` (old Nord theme) and `~/.config/kitty/kitty.conf.bak` (short older snippet, Maple Mono). Safe to ignore; they do not affect the running config.
 
 ## Recent work
 
-- Added `Alt+D` → `close_window` keybinding (closes the current pane like typing `exit`; if it's the last pane the tab closes, last tab quits kitty).
-- Investigated copy-on-select not working. The setting was valid and present; reloading Kitty's config and selecting with the mouse resolved it.
-- Explained how to keep a handoff file current in Codex using project instructions or a reusable skill. No `AGENTS.md` or existing handoff file was found under the Kitty dotfiles paths searched.
-- Added Option/Alt+T to open a new tab and Option/Alt+W to close the current tab.
-- Restored window decorations by changing `hide_window_decorations yes` to `no`. No running kitty instance was available to hot-reload, so the change takes effect on the next new window.
-- Note: `scene-theme.conf` currently holds an Aetheria theme, while `kitty.conf` comments still reference Nord and the tab bar overrides are Nord colors.
+- Removed `tab_bar.py` and the custom tab-bar overrides. Tab bar is Kitty defaults except `tab_bar_edge top`. Colors still follow `scene-theme.conf`. Reloaded the running Kitty with `SIGUSR1`.
+- Removed the stale `current-theme.conf` include and hardcoded Nord `cursor`, `cursor_text_color`, and tab color overrides from `kitty.conf` so tabs and cursor follow `scene-theme.conf`.
+- Added `Alt+D` → `close_window` (last pane closes the tab; last tab quits Kitty).
+- Investigated copy-on-select. The setting was valid; reloading Kitty and selecting with the mouse resolved it.
+- Added `Alt+T` / `Alt+W` for new tab and close tab.
+- Restored window decorations (`hide_window_decorations no`).
 
 ## Next step
 
-- Update this file after substantial Kitty configuration work, recording the current state and any next action.
-- Decide whether to delete the stray `[flags]` and `]` files.
-- Optionally reconcile the theme comments/tab colors with the active Scene theme (Aetheria vs Nord).
+- Update this file after substantial Kitty configuration work.
+- After further edits, reload Kitty with `Cmd+Ctrl+,` or `kill -SIGUSR1 $(pgrep -x kitty)`.
+- Optional: delete the unused live-dir leftovers `~/.config/kitty/current-theme.conf` and `~/.config/kitty/kitty.conf.bak`.

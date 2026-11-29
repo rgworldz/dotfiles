@@ -8,6 +8,7 @@ test -d /var/home/playtron/.lmstudio/bin; and fish_add_path /var/home/playtron/.
 
 # Global environment variables
 set -gx STARSHIP_CONFIG ~/.config/starship/starship.toml
+set -gx EZA_CONFIG_DIR ~/.config/eza
 set -gx AGY_CLI_HIDE_ACCOUNT_INFO 1
 
 # OS-specific paths and platform tools

@@ -1,6 +1,6 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
-palette = "nord"
+palette = "scene"
 
 format = """
 [░▒▓](fg:accent_cyan)\
@@ -23,29 +23,17 @@ $time\
 [ ](fg:pill_time)\
 \n$character"""
 
-[palettes.nord]
-accent_cyan = "#88c0d0"
-accent_green = "#a3be8c"
-accent_pink = "#b48ead"
-accent_coral = "#bf616a"
-ink_dark = "#2e3440"
-muted_fg = "#d8dee9"
-pill_dir = "#81a1c1"
-pill_vcs = "#434c5e"
-pill_lang = "#3b4252"
-pill_time = "#2e3440"
-
-[palettes.catppuccin_mocha]
-accent_cyan = "#89dceb"
-accent_green = "#a6e3a1"
-accent_pink = "#f5c2e7"
-accent_coral = "#f38ba8"
-ink_dark = "#11111b"
-muted_fg = "#a6adc8"
-pill_dir = "#74c7ec"
-pill_vcs = "#313244"
-pill_lang = "#1e1e2e"
-pill_time = "#181825"
+[palettes.scene]
+accent_cyan = "#2dd5b7"
+accent_green = "#549e6a"
+accent_pink = "#d2689c"
+accent_coral = "#ff5345"
+ink_dark = "#111c18"
+muted_fg = "#c1c497"
+pill_dir = "#509475"
+pill_vcs = "#2a342a"
+pill_lang = "#1f2922"
+pill_time = "#16211c"
 
 [directory]
 style = "bold fg:ink_dark bg:pill_dir"
