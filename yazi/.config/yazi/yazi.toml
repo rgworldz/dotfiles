@@ -1,0 +1,21 @@
+[mgr]
+ratio = [0, 4, 3]
+
+[opener]
+play_audio = [
+  { run = '/Applications/mpv.app/Contents/MacOS/mpv --no-video --no-audio-display --no-terminal %s', block = false },
+]
+
+[open]
+prepend_rules = [
+  { mime = "audio/*", use = [ "play_audio", "reveal" ] },
+  { mime = "image/*", use = [ "view", "open" ] }
+]
+
+[plugin]
+prepend_previewers = [
+  { mime = "{audio,video,image}/*", run = "mediainfo" },
+]
+prepend_preloaders = [
+  { mime = "{audio,video,image}/*", run = "mediainfo" },
+]
