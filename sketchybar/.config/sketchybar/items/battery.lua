@@ -44,7 +44,7 @@ local battery = sbar.add("item", "battery", {
 		font = {
 			family = "JetBrainsMono Nerd Font",
 			style = "Regular",
-			size = 16.0,
+			size = 14.0,
 		},
 	},
 	label = {
