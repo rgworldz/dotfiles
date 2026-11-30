@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@powerline-dev/codex-powerline-cli": "^1.0.7"
+  }
+}

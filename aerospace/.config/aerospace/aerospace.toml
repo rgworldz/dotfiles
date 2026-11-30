@@ -67,10 +67,10 @@ cmd-alt-space = 'fullscreen'
 alt-shift-enter = 'fullscreen off'
 
 # Switch workspace
-cmd-1 = 'workspace 1'
-cmd-2 = 'workspace 2'
-cmd-3 = 'workspace 3'
-cmd-4 = 'workspace 4'
+alt-1 = 'workspace 1'
+alt-2 = 'workspace 2'
+alt-3 = 'workspace 3'
+alt-4 = 'workspace 4'
 
 # Move window to workspace
 alt-shift-1 = 'move-node-to-workspace 1'
