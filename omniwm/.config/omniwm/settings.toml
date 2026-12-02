@@ -189,7 +189,7 @@ heightPercent = 50.0
 monitorMode = "focusedWindow"
 opacity = 1.0
 position = "center"
-provider = "kitty"
+provider = "ghostty"
 widthPercent = 50.0
 
 [routing]
@@ -1138,10 +1138,6 @@ id = "toggleOverview"
 [[hotkeys]]
 binding = "Unassigned"
 id = "toggleSystemStats"
-
-[[hotkeys]]
-binding = "Shift+Command+C"
-id = "openShellApp.currency"
 
 [[hotkeys]]
 binding = "Unassigned"
