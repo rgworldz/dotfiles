@@ -1,0 +1,54 @@
+profile = "default"
+
+[profiles]
+
+[profiles.default]
+center = []
+leading = ["apple-menu", "workspaces", "scratchpads"]
+scheme = "vibrant"
+theme = "wallpaper"
+trailing = ["omniwm", "volume", "wifi", "battery-details", "control-center", "clock"]
+
+[profiles.default.hiddenBar]
+enabled = true
+
+[profiles.default.widgets]
+
+[profiles.default.widgets.active-window]
+display = "icon_and_text"
+
+[profiles.default.widgets.battery-details]
+percent = "off"
+
+[profiles.default.widgets.clock]
+date = false
+icon = false
+
+[profiles.default.widgets.omniwm]
+iconColor = "#c1c2c1ff"
+
+[profiles.default.widgets.workspaces]
+compact = false
+indicator = "dots"
+occupiedBackground = true
+trail = true
+
+[profiles.default.workspaceBar]
+backgroundOpacity = 0.0
+fullWidth = true
+fullWidthNotchMode = "off"
+height = 38.0
+hideEmptyWorkspaces = false
+hoverPreviewsEnabled = true
+inactiveIconOpacity = 0.4
+notificationBadges = "dot"
+position = "overlappingMenuBar"
+reserveLayoutSpace = true
+showAccentHighlights = true
+showFloatingWindows = false
+showItemBackgrounds = false
+solidBlackBackground = false
+transparentBackground = true
+windowLevel = "status"
+xOffset = 0.0
+yOffset = 30.0

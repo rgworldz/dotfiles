@@ -3,3 +3,8 @@ fish/fish_variables
 # sketchybar build artifacts (machine/arch specific)
 sketchybar/.config/sketchybar/helpers/*.so
 sketchybar/.config/sketchybar/helpers/*.dSYM/
+
+# OmniWM-managed shell files (replaced on app update)
+omniwm/.config/omniwm/shell/default/
+omniwm/.config/omniwm/shell/.backups/
+omniwm/.config/omniwm/shell/**/.backups/
