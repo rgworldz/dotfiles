@@ -95,7 +95,7 @@ if status is-interactive
     # --- Functions & Utilities ---
 
     # Quick tool wrappers (passing $argv enables arguments like target directory for yazi)
-    function ff --description "Run fastfetch"
+    function fetch --description "Run fastfetch"
         fastfetch $argv
     end
 
@@ -150,6 +150,10 @@ if status is-interactive
 
     function yzcfg --description "Edit yazi config"
         nvim ~/.config/yazi/yazi.toml
+    end
+
+    function omcfg --description "Edit omniwm config"
+        nvim ~/.config/omniwm/settings.toml
     end
 
     # Homebrew shortcuts

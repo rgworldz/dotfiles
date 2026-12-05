@@ -24,16 +24,16 @@ $time\
 \n$character"""
 
 [palettes.scene]
-accent_cyan = "#2dd5b7"
-accent_green = "#549e6a"
-accent_pink = "#d2689c"
-accent_coral = "#ff5345"
-ink_dark = "#111c18"
-muted_fg = "#c1c497"
-pill_dir = "#509475"
-pill_vcs = "#2a342a"
-pill_lang = "#1f2922"
-pill_time = "#16211c"
+accent_cyan = "#94e2d5"
+accent_green = "#a6e3a1"
+accent_pink = "#f5c2e7"
+accent_coral = "#f38ba8"
+ink_dark = "#1e1e2e"
+muted_fg = "#cdd6f4"
+pill_dir = "#89b4fa"
+pill_vcs = "#36384a"
+pill_lang = "#2c2d3e"
+pill_time = "#232434"
 
 [directory]
 style = "bold fg:ink_dark bg:pill_dir"
@@ -53,8 +53,8 @@ truncation_symbol = "…/"
 
 [character]
 disabled = false
-success_symbol = "[➜](bold fg:accent_green)"
-error_symbol = "[✘ ](bold fg:accent_coral)"
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
 vimcmd_symbol = "[:](bold fg:accent_cyan)"
 vimcmd_visual_symbol = "[V](bold fg:accent_pink)"
 vimcmd_replace_symbol = "[R](bold fg:accent_coral)"

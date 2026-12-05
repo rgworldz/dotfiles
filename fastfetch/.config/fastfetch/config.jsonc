@@ -1,7 +1,9 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "small",
+    "type": "auto",
+    "source": "/Users/rg8/Pictures/rex.png",
+    "width": 18,
     "padding": {
       "top": 0,
       "right": 3
@@ -17,23 +19,42 @@
     }
   },
   "modules": [
-    "os",
+    {
+      "type": "command",
+      "key": "OS",
+      "keyIcon": "",
+      "text": "printf 'macOS Golden Gate'"
+    },
     "uptime",
-    "packages",
-    "shell",
+    {
+      "type": "shell",
+      "format": "{pretty-name}"
+    },
     {
       "type": "command",
       "key": "Prompt",
       "keyIcon": "󰞷",
-      "text": "starship --version 2>/dev/null | head -1 | awk '{print $1 \" \" $2}' || echo 'Unknown'"
+      "text": "command -v starship >/dev/null 2>&1 && printf 'starship' || printf 'Unknown'"
     },
-    "terminal",
     {
-      "type": "wm",
-      "format": "{?4}{4}{?}{/4}{2}{/}"
+      "type": "terminal",
+      "format": "{pretty-name}"
     },
-    "cpu",
-    "memory",
+    {
+      "type": "command",
+      "key": "Font",
+      "keyIcon": "",
+      "text": "defaults read com.superlogical.rex Workspace.terminalFontName 2>/dev/null || exit 1",
+      "conditions": {
+        "succeeded": true
+      }
+    },
+    {
+      "type": "command",
+      "key": "Window Manager",
+      "keyIcon": "󰖲",
+      "text": "pgrep -if 'omniwm' >/dev/null && printf 'OmniWM' || printf 'Quartz Compositor'"
+    },
     "break",
     {
       "type": "colors",

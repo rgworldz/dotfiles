@@ -13,6 +13,7 @@ import re
 
 STARSHIP_LINK = os.path.expanduser("~/.config/starship/starship.toml")
 EZA_THEME = os.path.expanduser("~/.config/eza/theme.yml")
+YAZI_INIT = os.path.expanduser("~/.config/yazi/init.lua")
 THEME_JSON = os.path.expanduser("~/.config/scene/theme.json")
 
 
@@ -122,7 +123,47 @@ if os.path.exists(STARSHIP_LINK):
         with open(config_path, "w", encoding="utf-8") as f:
             f.write(updated)
 
-# 2. Update eza theme.yml (preserves symlink if stowed)
+
+# 2. Update Yazi's yatline powerline palette from Scene's current colors.
+if os.path.exists(YAZI_INIT):
+    config_path = os.path.realpath(YAZI_INIT)
+    yazi_colors = {
+        "accent": accent,
+        "background": bg,
+        "magenta": magenta,
+        "red": red,
+        "muted_background": blend_hex(bg, fg, 0.14),
+        "foreground": fg,
+        "deep_background": blend_hex(bg, fg, 0.03),
+        "green": green,
+        "yellow": yellow,
+        "cyan": cyan,
+        "muted": muted,
+    }
+    with open(config_path, "r", encoding="utf-8") as f:
+        content = f.read()
+    updated = content
+    for name, color_value in yazi_colors.items():
+        pattern = re.compile(rf'(?m)^(\s*{re.escape(name)}\s*=\s*)"#[0-9a-fA-F]{{6}}"')
+        updated = pattern.sub(rf'\g<1>"{color_value}"', updated, count=1)
+    if updated != content:
+        with open(config_path, "w", encoding="utf-8") as f:
+            f.write(updated)
+
+# 3. Update OmniWM's focused-window border from Scene's current accent.
+OMNIWM_SETTINGS = os.path.realpath(os.path.expanduser("~/.config/omniwm/settings.toml"))
+if os.path.exists(OMNIWM_SETTINGS):
+    with open(OMNIWM_SETTINGS, "r", encoding="utf-8") as f:
+        content = f.read()
+    r, g, b = (int(accent[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    color = f"[borders.color]\nalpha = 1.0\nblue = {b:.12g}\ngreen = {g:.12g}\nred = {r:.12g}"
+    pattern = re.compile(r"(?m)^\[borders\.color\]\n(?:[^\[]*\n?)")
+    updated, count = pattern.subn(color + "\n", content, count=1)
+    if count and updated != content:
+        with open(OMNIWM_SETTINGS, "w", encoding="utf-8") as f:
+            f.write(updated)
+
+# 4. Update eza theme.yml (preserves symlink if stowed)
 eza_dir = os.path.dirname(EZA_THEME)
 os.makedirs(eza_dir, exist_ok=True)
 eza_target = os.path.realpath(EZA_THEME) if os.path.islink(EZA_THEME) else EZA_THEME

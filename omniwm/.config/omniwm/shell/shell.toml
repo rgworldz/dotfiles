@@ -7,10 +7,10 @@ center = []
 leading = ["apple-menu", "workspaces", "scratchpads"]
 scheme = "vibrant"
 theme = "wallpaper"
-trailing = ["omniwm", "volume", "wifi", "battery-details", "control-center", "clock"]
+trailing = ["system-stats", "omniwm", "volume", "wifi", "battery-details", "clock", "control-center"]
 
 [profiles.default.hiddenBar]
-enabled = true
+enabled = false
 
 [profiles.default.widgets]
 
@@ -27,11 +27,14 @@ icon = false
 [profiles.default.widgets.omniwm]
 iconColor = "#c1c2c1ff"
 
+[profiles.default.widgets.stats]
+variant = "meters"
+
 [profiles.default.widgets.workspaces]
 compact = false
 indicator = "dots"
 occupiedBackground = true
-trail = true
+trail = false
 
 [profiles.default.workspaceBar]
 backgroundOpacity = 0.0
