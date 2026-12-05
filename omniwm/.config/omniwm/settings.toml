@@ -71,7 +71,7 @@ right = 10.0
 top = 18.0
 
 [general]
-animationSpeed = 1.75
+animationSpeed = 1.0
 animationsEnabled = true
 defaultLayoutType = "dwindle"
 hotkeysEnabled = true
