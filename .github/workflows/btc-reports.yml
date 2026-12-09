@@ -1,0 +1,105 @@
+name: BTC reports
+
+# Manual only for now. Generates the Derive options card and the ETF +
+# stablecoin flows card on the runner and posts both to Telegram via the
+# Bot API (sendPhoto, Markdown captions converted **bold** -> *bold*).
+# Secrets/vars:
+#   secrets.TELEGRAM_BOT_TOKEN  bot token (ZGWBTReportBot)
+#   vars.TELEGRAM_CHAT_ID       supergroup id (default -1002026557834, "ZGW")
+
+on:
+  workflow_dispatch:
+    inputs:
+      etf:
+        description: "ETF flows + stablecoins card"
+        type: boolean
+        default: true
+      derive:
+        description: "Derive options IV/skew card"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install matplotlib
+        run: python3 -m pip install --quiet matplotlib
+
+      - name: Derive options card
+        if: ${{ inputs.derive }}
+        run: |
+          python3 agents/.agents/skills/derive-iv-skew/scripts/fetch_derive_iv.py \
+            --fresh --image derive-iv.png > caption-derive.txt
+
+      - name: ETF + stablecoin flows card
+        if: ${{ inputs.etf }}
+        run: |
+          python3 agents/.agents/skills/etf-flows-farside/scripts/fetch_farside.py \
+            --out flows.json
+          python3 agents/.agents/skills/etf-flows-farside/scripts/etf_report.py \
+            --input flows.json --out etf-flows.png \
+            --breakdown --stablecoins > caption-etf.txt
+
+      - name: Send photos to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID || '-1002026557834' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, uuid
+          from pathlib import Path
+
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+          chat_id = os.environ["TELEGRAM_CHAT_ID"]
+          if not token:
+              sys.exit("TELEGRAM_BOT_TOKEN secret is not set")
+
+          def send_photo(img: Path, caption_file: Path) -> None:
+              # Telegram legacy Markdown uses *bold*; captions are written in **bold**.
+              caption = caption_file.read_text(encoding="utf-8").strip().replace("**", "*")
+              if len(caption) > 1024:
+                  sys.exit(f"{caption_file}: caption too long ({len(caption)} > 1024)")
+              boundary = "----gh" + uuid.uuid4().hex
+              def field(name, value):
+                  return (f"--{boundary}\r\nContent-Disposition: form-data; "
+                          f'name="{name}"\r\n\r\n{value}\r\n').encode()
+              body = b"".join([
+                  field("chat_id", chat_id),
+                  field("parse_mode", "Markdown"),
+                  field("caption", caption),
+                  (f"--{boundary}\r\nContent-Disposition: form-data; "
+                   f'name="photo"; filename="{img.name}"\r\n'
+                   "Content-Type: image/png\r\n\r\n").encode(),
+                  img.read_bytes(),
+                  f"\r\n--{boundary}--\r\n".encode(),
+              ])
+              req = urllib.request.Request(
+                  f"https://api.telegram.org/bot{token}/sendPhoto",
+                  data=body,
+                  headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=60) as resp:
+                  result = json.load(resp)
+              if not result.get("ok"):
+                  sys.exit(f"sendPhoto failed for {img}: {result}")
+              print(f"sent {img} -> message_id {result['result']['message_id']}")
+
+          sent = 0
+          for img_name, cap_name in (("etf-flows.png", "caption-etf.txt"),
+                                     ("derive-iv.png", "caption-derive.txt")):
+              img, cap = Path(img_name), Path(cap_name)
+              if img.exists() and cap.exists():
+                  send_photo(img, cap)
+                  sent += 1
+          if not sent:
+              sys.exit("nothing to send: no card image + caption pairs found")
+          PY

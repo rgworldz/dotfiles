@@ -8,3 +8,6 @@ sketchybar/.config/sketchybar/helpers/*.dSYM/
 omniwm/.config/omniwm/shell/default/
 omniwm/.config/omniwm/shell/.backups/
 omniwm/.config/omniwm/shell/**/.backups/
+
+# Python caches
+__pycache__/
