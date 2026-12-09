@@ -1,5 +1,0 @@
-# macOS-only package (JankyBorders).
-# Never stow this on Linux/Omarchy: Hyprland draws its own borders.
-# Ignoring everything makes `stow borders` a safe no-op.
-# Delete this file to enable stowing on macOS.
-.*

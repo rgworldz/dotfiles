@@ -2,15 +2,16 @@
 
 options=(
   style=round
-  width=2.0
+  width=3.0
   hidpi=on
-  active_color=0xff88c0d0
-  inactive_color=0xff4c566a
+  active_color='gradient(top_left=0xfffe6ab9,bottom_right=0xff00e5ff)'
+  inactive_color='glow(0xff533c78)'
   order=above
 )
 
 borders "${options[@]}"
 
 # >>> Scene: managed include. Remove this block to detach Scene. >>>
-borders active_color=0xff81a1c1 inactive_color=0xff4c566a
+borders active_color='gradient(top_left=0xfffe6ab9,bottom_right=0xff00e5ff)' inactive_color='glow(0xff533c78)'
+borders width=3.0
 # <<< Scene <<<
