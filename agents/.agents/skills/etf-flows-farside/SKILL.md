@@ -94,8 +94,8 @@ python3 ~/.agents/skills/etf-flows-farside/scripts/etf_report.py \
 The script prints Telegram Markdown (bold-label lines: latest net,
 5-session sum, streak, top funds, provisional note) and writes a portrait
 PNG card (diverging daily bars, latest bar labelled). **Image-first: always
-generate and send the image with the Markdown as its caption**, unless the
-user explicitly asks for text only. Flags: `--no-image` for text only, `--days N`
+generate and send the image only** (no caption/text below the infographic),
+unless the user explicitly asks for text only. Flags: `--no-image` for text only, `--days N`
 to change the chart window, stdin works when `--input` is omitted with `-`.
 
 `--stablecoins` (include by default) fetches USDT/USDC circulating supply

@@ -35,10 +35,10 @@ python3 ~/.agents/skills/derive-iv-skew/scripts/fetch_derive_iv.py
 ## Output
 
 **Image-first by default.** The bare command above writes `./derive-iv.png`
-and prints the Telegram Markdown caption. Send the image with that Markdown
-as its caption and reference the image path — for every request type (plain
-chat, Telegram, share, post), unless the user explicitly asks for the table
-or text only. No extra prose, commentary, or status lines unless the user
+and prints the Telegram Markdown caption. Send the image **only** (no caption/text below
+the infographic) and reference the image path — for every request type
+(plain chat, Telegram, share, post), unless the user explicitly asks for
+the table or text. No extra prose, commentary, or status lines unless the user
 explicitly asks for analysis or interpretation.
 
 Pass an explicit path when the working directory matters:

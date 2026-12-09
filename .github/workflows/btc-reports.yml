@@ -1,8 +1,13 @@
 name: BTC reports
 
-# Manual only for now. Generates the Derive options card and the ETF +
-# stablecoin flows card on the runner and posts both to Telegram via the
-# Bot API (sendPhoto, Markdown captions converted **bold** -> *bold*).
+# Manual only. Generates four independent BTC report images on the runner
+# and posts each as its OWN Telegram photo message (image only, except
+# the realized chart which carries its Buy/DCA-zone caption below), in:
+#   1. ETF flows + stablecoin supply   (etf-flows-farside)
+#   2. Derive options IV/skew          (derive-iv-skew)
+#   3. Spot/Realized/Balanced chart    (realized-price plot_prices.py)
+#   4. Halving tracker chart           (halving-tracker)
+# Toggle any of them off via workflow inputs. btc-funding-oi is excluded.
 # Secrets/vars:
 #   secrets.TELEGRAM_BOT_TOKEN  bot token (ZGWBTReportBot)
 #   vars.TELEGRAM_CHAT_ID       supergroup id (default -1002026557834, "ZGW")
@@ -16,6 +21,14 @@ on:
         default: true
       derive:
         description: "Derive options IV/skew card"
+        type: boolean
+        default: true
+      realized:
+        description: "Spot/Realized/Balanced halving chart"
+        type: boolean
+        default: true
+      halving:
+        description: "Halving tracker chart"
         type: boolean
         default: true
 
@@ -33,12 +46,6 @@ jobs:
       - name: Install matplotlib
         run: python3 -m pip install --quiet matplotlib
 
-      - name: Derive options card
-        if: ${{ inputs.derive }}
-        run: |
-          python3 agents/.agents/skills/derive-iv-skew/scripts/fetch_derive_iv.py \
-            --fresh --image derive-iv.png > caption-derive.txt
-
       - name: ETF + stablecoin flows card
         if: ${{ inputs.etf }}
         run: |
@@ -46,9 +53,30 @@ jobs:
             --out flows.json
           python3 agents/.agents/skills/etf-flows-farside/scripts/etf_report.py \
             --input flows.json --out etf-flows.png \
-            --breakdown --stablecoins > caption-etf.txt
+            --breakdown --stablecoins
 
-      - name: Send photos to Telegram
+      - name: Derive options card
+        if: ${{ inputs.derive }}
+        run: |
+          python3 agents/.agents/skills/derive-iv-skew/scripts/fetch_derive_iv.py \
+            --fresh --image derive-iv.png
+
+      - name: Spot/Realized/Balanced chart
+        if: ${{ inputs.realized }}
+        run: |
+          # Exit 2 = Balanced>=Realized sanity failure: skip this card only.
+          # Its caption (Buy/DCA zone text with emojis) goes below the photo.
+          python3 agents/.agents/skills/realized-price/scripts/plot_prices.py \
+            --out realized-prices.png --caption-out caption-realized.txt \
+            || echo "::warning::realized chart skipped"
+
+      - name: Halving tracker chart
+        if: ${{ inputs.halving }}
+        run: |
+          python3 agents/.agents/skills/halving-tracker/halving_tracker.py \
+            --out halving.png
+
+      - name: Send each photo to Telegram (separate messages)
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID || '-1002026557834' }}
@@ -62,19 +90,23 @@ jobs:
           if not token:
               sys.exit("TELEGRAM_BOT_TOKEN secret is not set")
 
-          def send_photo(img: Path, caption_file: Path) -> None:
-              # Telegram legacy Markdown uses *bold*; captions are written in **bold**.
-              caption = caption_file.read_text(encoding="utf-8").strip().replace("**", "*")
-              if len(caption) > 1024:
-                  sys.exit(f"{caption_file}: caption too long ({len(caption)} > 1024)")
+          CAPTIONS = {"realized-prices.png": Path("caption-realized.txt")}
+
+          def send_photo(img: Path) -> None:
+              # Image only, except the realized chart which carries its
+              # Buy/DCA-zone caption text below the photo. Each report
+              # goes out as its own message.
               boundary = "----gh" + uuid.uuid4().hex
               def field(name, value):
                   return (f"--{boundary}\r\nContent-Disposition: form-data; "
                           f'name="{name}"\r\n\r\n{value}\r\n').encode()
+              caption_file = CAPTIONS.get(img.name)
+              caption = caption_file.read_text(encoding="utf-8").strip() if caption_file and caption_file.exists() else ""
+              if len(caption) > 1024:
+                  sys.exit(f"caption too long for {img}: {len(caption)} > 1024")
               body = b"".join([
                   field("chat_id", chat_id),
-                  field("parse_mode", "Markdown"),
-                  field("caption", caption),
+                  *([field("caption", caption)] if caption else []),
                   (f"--{boundary}\r\nContent-Disposition: form-data; "
                    f'name="photo"; filename="{img.name}"\r\n'
                    "Content-Type: image/png\r\n\r\n").encode(),
@@ -93,13 +125,14 @@ jobs:
                   sys.exit(f"sendPhoto failed for {img}: {result}")
               print(f"sent {img} -> message_id {result['result']['message_id']}")
 
-          sent = 0
-          for img_name, cap_name in (("etf-flows.png", "caption-etf.txt"),
-                                     ("derive-iv.png", "caption-derive.txt")):
-              img, cap = Path(img_name), Path(cap_name)
-              if img.exists() and cap.exists():
-                  send_photo(img, cap)
-                  sent += 1
-          if not sent:
-              sys.exit("nothing to send: no card image + caption pairs found")
+          images = [p for p in (
+              Path("etf-flows.png"),
+              Path("derive-iv.png"),
+              Path("realized-prices.png"),
+              Path("halving.png"),
+          ) if p.exists()]
+          if not images:
+              sys.exit("nothing to send: no report image found")
+          for img in images:
+              send_photo(img)
           PY
