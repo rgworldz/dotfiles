@@ -1,9 +1,8 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "auto",
-    "source": "/Users/rg8/Pictures/rex.png",
-    "width": 18,
+    "type": "file-raw",
+    "source": "/Users/rg8/.config/fastfetch/vaporwave.txt",
     "padding": {
       "top": 0,
       "right": 3
@@ -15,45 +14,66 @@
       "keys": "cyan"
     },
     "key": {
-      "type": "icon"
+      "type": "both",
+      "width": 15
     }
   },
   "modules": [
+    "break",
+    "break",
+    "break",
+    "break",
     {
       "type": "command",
-      "key": "OS",
-      "keyIcon": "",
-      "text": "printf 'macOS Golden Gate'"
+      "key": "os",
+      "keyIcon": "┌─  ",
+      "text": "printf 'macOS Golden Gate'",
+      "keyColor": "#fe6ab9"
     },
-    "uptime",
+    {
+      "type": "uptime",
+      "key": "uptime",
+      "keyIcon": "└─  ",
+      "keyColor": "#e491e9"
+    },
+    "break",
     {
       "type": "shell",
-      "format": "{pretty-name}"
+      "format": "{pretty-name}",
+      "key": "shell",
+      "keyIcon": "┌─  ",
+      "keyColor": "#f1ca47"
     },
     {
       "type": "command",
-      "key": "Prompt",
-      "keyIcon": "󰞷",
-      "text": "command -v starship >/dev/null 2>&1 && printf 'starship' || printf 'Unknown'"
-    },
-    {
-      "type": "terminal",
-      "format": "{pretty-name}"
+      "key": "prompt",
+      "keyIcon": "├─ 󰞷 ",
+      "text": "command -v starship >/dev/null 2>&1 && printf 'starship' || printf 'Unknown'",
+      "keyColor": "#81dd85"
     },
     {
       "type": "command",
-      "key": "Font",
-      "keyIcon": "",
+      "key": "term",
+      "keyIcon": "├─  ",
+      "text": "case \"$(printf %s \"${TERM_PROGRAM:-}\" | tr '[:upper:]' '[:lower:]')\" in *rex*) printf 'Rex';; *) printf '%s' \"${TERM_PROGRAM:-Unknown}\";; esac",
+      "keyColor": "#7ab4fe"
+    },
+    {
+      "type": "command",
+      "key": "font",
+      "keyIcon": "├─  ",
       "text": "defaults read com.superlogical.rex Workspace.terminalFontName 2>/dev/null || exit 1",
       "conditions": {
         "succeeded": true
-      }
+      },
+      "keyColor": "#faa2ff"
     },
     {
       "type": "command",
-      "key": "Window Manager",
-      "keyIcon": "󰖲",
-      "text": "pgrep -if 'omniwm' >/dev/null && printf 'OmniWM' || printf 'Quartz Compositor'"
+      "key": "wm",
+      "keyIcon": "└─ 󰖲 ",
+      "text": "pgrep -x AeroSpace >/dev/null && printf 'AeroSpace' || printf 'Quartz Compositor'",
+      "keyColor": "#14dfe0"
     },
     "break",
     {
