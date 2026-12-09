@@ -14,16 +14,16 @@ local volume = sbar.add("item", "volume", {
 	padding_right = layout.right_spacing,
 	icon = {
 		font = {
-			family = "JetBrainsMono Nerd Font",
-			style = "Regular",
-			size = 15.0,
+			family = "FantasqueSansM Nerd Font",
+			style = "Bold",
+			size = 17.0,
 		},
 	},
 	label = {
 		drawing = false,
 		font = {
-			family = "JetBrainsMono Nerd Font",
-			style = "Regular",
+			family = "FantasqueSansM Nerd Font",
+			style = "Bold",
 			size = 14.0,
 		},
 	},
@@ -175,6 +175,16 @@ volume:subscribe("mouse.clicked", function(env)
 		return
 	end
 	sbar.exec("osascript -e 'set volume output muted not (output muted of (get volume settings))'")
+end)
+
+-- Scroll on the icon changes volume; SCROLL_DELTA sign follows wheel dir.
+volume:subscribe("mouse.scrolled", function(env)
+	local delta = tonumber(env.SCROLL_DELTA) or 0
+	if delta == 0 then
+		return
+	end
+	local target = math.max(0, math.min(100, level + (delta > 0 and 5 or -5)))
+	sbar.exec(string.format("osascript -e 'set volume output volume %d'", target))
 end)
 
 ensure_watcher()

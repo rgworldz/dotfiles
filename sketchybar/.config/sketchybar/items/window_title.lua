@@ -23,6 +23,20 @@ local function safe_name(app_name)
 	return (app_name:gsub("[^%w_%-]", ""))
 end
 
+-- Scene accent, same source as the workspaces widget. The tinted-icon
+-- cache filename includes it, so a theme change re-tints automatically.
+local theme_file = os.getenv("HOME") .. "/.config/kitty/scene-theme.conf"
+
+local function accent_hex()
+	local file = io.open(theme_file, "r")
+	if not file then
+		return "fe6ab9"
+	end
+	local text = file:read("*a") or ""
+	file:close()
+	return text:match("active_border_color%s+#(%x%x%x%x%x%x)") or "fe6ab9"
+end
+
 local function file_size(path)
 	local file = io.open(path, "rb")
 	if not file then
@@ -53,17 +67,17 @@ local function show_with_icon(app_name, icon_path)
 		icon = { drawing = false },
 		label = {
 			string = app_name,
-			padding_left = 32,
+			padding_left = 38,
 			padding_right = 8,
 		},
 		background = {
 			drawing = true,
-			height = 20,
+			height = 24,
 			corner_radius = 4,
 			color = 0x00000000,
 			image = {
 				string = icon_path,
-				scale = 0.42,
+				scale = 0.52,
 				drawing = true,
 			},
 		},
@@ -101,7 +115,9 @@ local function with_window_count(callback)
 end
 
 local function ensure_icon(app_name, callback)
-	local icon_path = icon_cache_dir .. "/" .. safe_name(app_name) .. ".png"
+	local accent = accent_hex()
+	local icon_path = icon_cache_dir .. "/" .. safe_name(app_name) .. "-" .. accent .. ".png"
+	local raw_path = icon_cache_dir .. "/" .. safe_name(app_name) .. "-raw.png"
 	if file_size(icon_path) > 0 then
 		callback(icon_path)
 		return
@@ -110,8 +126,7 @@ local function ensure_icon(app_name, callback)
 	local script = "POSIX path of (path to application "
 		.. '"'
 		.. app_name:gsub("\\", "\\\\"):gsub('"', '\\"')
-		.. '"'
-		.. ")"
+		.. '")'
 	sbar.exec("osascript -e " .. shell_quote(script) .. " 2>/dev/null", function(app_path, code)
 		app_path = trim(app_path)
 		if code ~= 0 or app_path == "" then
@@ -141,14 +156,38 @@ local function ensure_icon(app_name, callback)
 			local sips_cmd = "sips -s format png -Z 48 "
 				.. shell_quote(icns)
 				.. " --out "
-				.. shell_quote(icon_path)
+				.. shell_quote(raw_path)
 				.. " >/dev/null 2>&1"
 			sbar.exec(sips_cmd, function()
-				if file_size(icon_path) > 0 then
-					callback(icon_path)
-				else
+				if file_size(raw_path) == 0 then
 					callback(nil)
+					return
 				end
+				-- Colorize with the Scene accent: luminance becomes the
+				-- ramp black -> accent, alpha preserved. SketchyBar has
+				-- no native image tint, so this runs at cache-fill time.
+				local tint_script = "import sys;from PIL import Image,ImageOps;"
+					.. "src,out,hexcol=sys.argv[1:4];"
+					.. "rgb=tuple(int(hexcol[i:i+2],16) for i in (0,2,4));"
+					.. "im=Image.open(src).convert('RGBA');"
+					.. "tinted=ImageOps.colorize(im.convert('L'),(0,0,0),rgb).convert('RGBA');"
+					.. "tinted.putalpha(im.getchannel('A'));tinted.save(out)"
+				local tint_cmd = "python3 -c "
+					.. shell_quote(tint_script)
+					.. " "
+					.. shell_quote(raw_path)
+					.. " "
+					.. shell_quote(icon_path)
+					.. " "
+					.. shell_quote(accent)
+					.. " 2>/dev/null"
+				sbar.exec(tint_cmd, function()
+					if file_size(icon_path) > 0 then
+						callback(icon_path)
+					else
+						callback(nil)
+					end
+				end)
 			end)
 		end)
 	end)
@@ -211,9 +250,3 @@ sbar.exec(
 		end
 	end
 )
-
-sbar.add("item", "spacer", {
-	position = "center",
-	width = 0,
-	background = { drawing = false },
-})

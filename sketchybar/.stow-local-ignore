@@ -1,5 +1,0 @@
-# macOS-only package (SketchyBar).
-# Never stow this on Linux/Omarchy: Waybar is the bar there.
-# Ignoring everything makes `stow sketchybar` a safe no-op.
-# Delete this file to enable stowing on macOS.
-.*

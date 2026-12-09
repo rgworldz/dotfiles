@@ -42,16 +42,16 @@ local battery = sbar.add("item", "battery", {
 	background = { drawing = false },
 	icon = {
 		font = {
-			family = "JetBrainsMono Nerd Font",
-			style = "Regular",
-			size = 15.0,
+			family = "FantasqueSansM Nerd Font",
+			style = "Bold",
+			size = 17.0,
 		},
 	},
 	label = {
 		drawing = false,
 		font = {
-			family = "JetBrainsMono Nerd Font",
-			style = "Regular",
+			family = "FantasqueSansM Nerd Font",
+			style = "Bold",
 			size = 14.0,
 		},
 	},
@@ -71,8 +71,8 @@ local battery_popup = sbar.add("item", "battery.popup", {
 	icon = { drawing = false },
 	label = {
 		font = {
-			family = "JetBrainsMono Nerd Font",
-			style = "Regular",
+			family = "FantasqueSansM Nerd Font",
+			style = "Bold",
 			size = 14.0,
 		},
 		color = colors.white,
@@ -137,6 +137,7 @@ local function refresh()
 			last_text = text
 			battery_popup:set({ label = { string = text } })
 		end
+
 	end)
 end
 

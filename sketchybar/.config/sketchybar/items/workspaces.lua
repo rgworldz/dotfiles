@@ -6,66 +6,54 @@ local layout = require("default")
 -- default item margin is not added again, and focus changes do not resize
 -- the row the way the old pill highlight did.
 local pad = layout.spacing
-local slot_pad = 6
 
--- Mono keeps each shape centered in a uniform box sized for the 13pt glyph
--- so gaps stay even across all workspaces.
-local glyph_font = {
-  family = "JetBrainsMono Nerd Font Mono",
-  style = "Regular",
-  size = 13.0,
-}
+-- OmniWM `duskline` dots, transplanted to the 34pt SketchyBar bar: markers
+-- are drawn item backgrounds, not glyphs. Focused is a 19px accent pill,
+-- occupied a filled 7px dot, empty a hollow 7px ring (1px border only).
+-- Total slot width never changes: icon.width is the marker width and the
+-- item's own padding insets it inside the 24px slot, so neighbours and the
+-- window title never move on a switch. (background.padding would instead
+-- expand the item's advance and shift the next slot.)
+local dot_size = 7
+local focused_len = 19
+local slot_width = 24
+local dot_pad_left = 8 -- (24 - 7) / 2, floored; right pad takes the odd pixel
+local focused_pad_left = 2 -- (24 - 19) / 2, floored
 
-local shapes = {
-  [1] = { idle = "○", active = "●" },
-  [2] = { idle = "○", active = "●" },
-  [3] = { idle = "○", active = "●" },
-  [4] = { idle = "○", active = "●" },
-}
-
-local workspace_count = #shapes
-local slot_box = 9
-local slot_widths = {}
-local slot_x = {}
-local total_width = 0
-for sid = 1, workspace_count do
-  local width = slot_box + slot_pad * 2
-  slot_widths[sid] = width
-  slot_x[sid] = total_width
-  total_width = total_width + width
-end
+local occupied_color = 0x8cffffff -- OmniWM foreground/0.55
+local empty_border = 0x73ffffff -- OmniWM foreground/0.45
 
 -- The mono apple is shrunk into one cell, so the logo uses the full nerd
--- glyph. 16pt keeps the logo clearly larger than the 13pt digits: ink is
--- 13.0px tall against 9.5 for a digit. 12 is the glyph box at 16pt, and the
+-- glyph. 21pt keeps the logo clearly larger than the 15pt digits: ink is
+-- ~15px tall against ~11 for a digit. 14 is the glyph box at 21pt, and the
 -- slot is that box plus the same inset as the digits.
 local apple_font = {
-  family = "JetBrainsMono Nerd Font",
-  style = "Regular",
-  size = 18.0,
+  family = "FantasqueSansM Nerd Font",
+  style = "Bold",
+  size = 21.0,
 }
-local apple_slot = 12 + pad * 2
+local apple_slot = 14 + pad * 2
 
 -- Font Awesome apple.
 local apple_icon = utf8.char(0xF179)
 
--- The mark and the jelly trail use the Scene accent, not a fixed white.
+-- The focused pill and jelly trail use the Scene accent, not a fixed white.
 -- Scene rewrites scene-theme.conf; active_border_color is the same color it
--- puts on the window border. Digits stay white. Decay is 0.1s on a fast jump
--- and 0.4s on a slow one. The mark stretches, then the tail catches up.
--- Sketchybar counts animation time in 60Hz frames, not seconds.
+-- puts on the window border. Decay is 0.12s on a far jump and 0.25s adjacent.
+-- The trail stretches from the old dot, then settles onto the new one, at
+-- constant opacity like OmniWM's trail bar (no fade-in pulse mid-stretch).
 local theme_file = os.getenv("HOME") .. "/.config/kitty/scene-theme.conf"
-local dot_rgb = 0xffffff
-local trail_rgb = 0xffffff
+local accent_rgb = 0xffffff
 local theme_stamp = ""
 local theme_generation = 0
-local decay_fast = 0.1
-local decay_slow = 0.4
-local frame_rate = 60
+local decay_fast = 0.12
+local decay_slow = 0.25
+-- Manual steps at 120Hz: finer than SketchyBar's native 60Hz animation
+-- steps, and on a 60Hz display the doubled steps simply halve the jump
+-- size between rendered frames.
+local frame_rate = 120
 local trail_alpha = 0xe0
--- Ink of the 13pt mark is 7.8px. 8 keeps the trail a pill of that ink,
--- not a bar behind the digits.
-local body_height = 8
+local body_height = dot_size
 
 local function trim(value)
   return tostring(value or ""):match("^%s*(.-)%s*$") or ""
@@ -98,23 +86,19 @@ local function accent_from(text)
   return values.active_border_color or values.active_tab_background or values.cursor or 0xffffff
 end
 
-local function dot_color()
-  return with_alpha(0xff, dot_rgb)
-end
-
 local function trail_color()
-  return with_alpha(trail_alpha, trail_rgb)
+  return with_alpha(trail_alpha, accent_rgb)
 end
 
 local function clear_trail()
-  return with_alpha(0, trail_rgb)
+  return with_alpha(0, accent_rgb)
 end
 
 local function decay_for(distance)
   if distance <= 1 then
     return decay_slow
   end
-  local t = math.min((distance - 1) / (workspace_count - 2), 1)
+  local t = math.min((distance - 1) / (4 - 1 - 1), 1)
   return decay_slow + (decay_fast - decay_slow) * t
 end
 
@@ -122,24 +106,26 @@ local function frames(seconds)
   return math.max(1, math.floor(seconds * frame_rate + 0.5))
 end
 
+-- Dot rect for a slot. lo/hi span from the lo dot's left edge to the hi
+-- dot's right edge. A resting trail is lo == hi (one 6px dot).
 local function span_geometry(lo, hi)
-  local left = slot_x[lo] + slot_pad - total_width
-  local right = slot_x[hi] + slot_pad + slot_box - total_width
-  return left, right - left
+  local left = (lo - 1) * slot_width + dot_pad_left - 4 * slot_width
+  local width = (hi - lo) * slot_width + dot_size
+  return left, width
 end
 
--- The mark sits after the last workspace. padding_left pulls its left edge
--- over a slot; padding_right returns that width so the title does not move.
--- lo and hi are the slots the body currently covers. A resting mark is lo == hi.
-local function cursor_place(lo, hi, icon_color, body_color, align, icon_string)
+-- The trail head sits after the last workspace. padding_left pulls its left
+-- edge over a slot; padding_right returns that width so the title does not
+-- move. The icon itself is empty: the drawn background pill is the trail.
+local function cursor_place(lo, hi, body_color)
   local left, width = span_geometry(lo, hi)
   return {
     padding_left = left,
     padding_right = -left - width,
     icon = {
-      string = icon_string,
-      color = icon_color,
-      align = align,
+      string = "",
+      color = 0,
+      align = "center",
       width = width,
     },
     background = {
@@ -153,13 +139,16 @@ end
 sbar.add("event", "aerospace_workspace_change")
 
 local workspaces = {}
+local occupied = { false, false, false, false }
+local static_state = {}
 local head
+local apple_item
 local focused_id
 local move_generation = 0
 local moving = false
 
-local function place_cursor(lo, hi, icon_color, body_color, align, icon_string)
-  head:set(cursor_place(lo, hi, icon_color, body_color, align, icon_string))
+local function place_cursor(lo, hi, body_color)
+  head:set(cursor_place(lo, hi, body_color))
 end
 
 -- Sketchybar rounds every animated number independently with (1-s)*a+s*b+0.5
@@ -167,30 +156,29 @@ end
 -- right, and padding_right no longer cancels it, nudging window_title. Drive
 -- the layout as integer frames instead: padding_left + icon.width +
 -- padding_right stays exactly 0 on every frame. padding_left is set, never
--- handed to sbar.animate. Timing still uses `frames` at 60Hz with tanh easing.
-local function math_tanh(x)
-  local e = math.exp(2 * x)
-  return (e - 1) / (e + 1)
-end
-
-local function round_int(value)
-  return math.floor(value + 0.5)
-end
-
+-- handed to sbar.animate. Timing uses `frames` at 120Hz.
+--
+-- Easing is easeInOutCubic, OmniWM's trail curve: zero velocity at both
+-- ends of each phase, so the leading edge decelerates into the destination
+-- instead of lunging (the old tanh k=3 started at ~3x average velocity)
+-- and the trailing edge leaves just as gently.
 local function lerp_int(a, b, t)
-  return round_int(a + (b - a) * t)
+  return math.floor(a + (b - a) * t + 0.5)
 end
 
-local function ease_tanh(t)
-  local k = 3
-  return (math_tanh(k * t) - math_tanh(0)) / (math_tanh(k) - math_tanh(0))
+local function ease_in_out(t)
+  if t < 0.5 then
+    return 4 * t * t * t
+  end
+  local u = -2 * t + 2
+  return 1 - (u * u * u) / 2
 end
 
-local function cursor_frame(left, width, body_color, align)
+local function cursor_frame(left, width, body_color)
   head:set({
     padding_left = left,
     padding_right = -left - width,
-    icon = { width = width, align = align, color = dot_color() },
+    icon = { string = "", width = width, color = 0 },
     background = {
       color = body_color,
       height = body_height,
@@ -207,11 +195,11 @@ local function animate_cursor(generation, from, to, frame_count, on_done)
       return
     end
     local t = frame_count <= 1 and 1 or (frame / frame_count)
-    local e = ease_tanh(math.min(math.max(t, 0), 1))
+    local e = ease_in_out(math.min(math.max(t, 0), 1))
     local left = lerp_int(from.left, to.left, e)
     local width = lerp_int(from.width, to.width, e)
     local body = lerp_int(from.body, to.body, e)
-    cursor_frame(left, width, body, to.align)
+    cursor_frame(left, width, body)
     if frame < frame_count then
       sbar.delay(1 / frame_rate, function() step(frame + 1) end)
     elseif on_done then
@@ -221,28 +209,55 @@ local function animate_cursor(generation, from, to, frame_count, on_done)
   step(0)
 end
 
--- Digits stay glyphs. The focused one is only hidden, instantly, once the
--- mark is sitting on it. Nothing here is passed through sbar.animate.
-local function show_digits(hidden)
-  for id, workspace in pairs(workspaces) do
-    workspace:set({
-      icon = { color = id == hidden and with_alpha(0, 0xffffff) or colors.white },
-    })
+-- Static drawn marker per state. Focused shows the accent pill immediately
+-- (OmniWM does the same: the destination marker is pill-shaped while its
+-- trail settles over it), so the trail head never causes an appearance pop.
+local function ws_marker(id)
+  local marker_pad = dot_pad_left
+  local marker_right = slot_width - dot_size - dot_pad_left
+  local marker_len = dot_size
+  local fill = 0
+  local border = empty_border
+  local border_width = 1
+  if tostring(id) == focused_id then
+    marker_pad = focused_pad_left
+    marker_right = slot_width - focused_len - focused_pad_left
+    marker_len = focused_len
+    fill = with_alpha(0xff, accent_rgb)
+    border = with_alpha(0, accent_rgb)
+    border_width = 0
+  elseif occupied[id] then
+    fill = occupied_color
+    border = occupied_color
+    border_width = 0
+  end
+  return {
+    padding_left = marker_pad,
+    padding_right = marker_right,
+    icon = { width = marker_len, padding_left = 0, padding_right = 0 },
+    background = {
+      color = fill,
+      border_color = border,
+      border_width = border_width,
+      height = dot_size,
+      corner_radius = dot_size / 2,
+    },
+  }
+end
+
+local function apply_static_states()
+  for id = 1, 4 do
+    local key = (tostring(id) == focused_id and "focused" or (occupied[id] and "occupied" or "empty"))
+      .. ":" .. accent_rgb
+    if static_state[id] ~= key then
+      static_state[id] = key
+      workspaces[tostring(id)]:set(ws_marker(id))
+    end
   end
 end
 
-local function recolor_if_resting()
-  if moving or not head or not focused_id then
-    return
-  end
-  local destination = tonumber(focused_id)
-  if not destination then
-    return
-  end
-  place_cursor(destination, destination, dot_color(), clear_trail(), "center", shapes[destination].active)
-end
-
--- Reread Scene's theme file. Recolor only at rest so a poll cannot fight the trail.
+-- Reread Scene's theme file. Recolor only at rest so a poll cannot fight
+-- the trail; a change mid-move is applied when the trail settles.
 local function refresh_theme()
   local text = read_file(theme_file)
   if text == theme_stamp then
@@ -250,13 +265,38 @@ local function refresh_theme()
   end
   theme_stamp = text
   local accent = accent_from(text)
-  if accent == dot_rgb and accent == trail_rgb then
+  if accent == accent_rgb then
     return
   end
-  dot_rgb = accent
-  trail_rgb = accent
+  accent_rgb = accent
   theme_generation = theme_generation + 1
-  recolor_if_resting()
+  if apple_item then
+    apple_item:set({ icon = { color = with_alpha(0xff, accent_rgb) } })
+  end
+  if not moving then
+    apply_static_states()
+  end
+end
+
+-- Occupied = workspace has at least one window. One exec; refresh is
+-- event-driven (workspace change, front app switch, wake) with the 120s
+-- routine poll as backstop. No sub-30s polling.
+local function refresh_occupied()
+  sbar.exec("aerospace list-windows --all --format '%{workspace}'", function(out)
+    local seen = {}
+    for line in tostring(out or ""):gmatch("[^\n]+") do
+      local id = tonumber(trim(line))
+      if id then
+        seen[id] = true
+      end
+    end
+    for id = 1, 4 do
+      occupied[id] = seen[id] == true
+    end
+    if not moving then
+      apply_static_states()
+    end
+  end)
 end
 
 local function apply_focus(focused)
@@ -271,8 +311,8 @@ local function apply_focus(focused)
 
   if not origin or origin == destination then
     moving = false
-    show_digits(focused)
-    place_cursor(destination, destination, dot_color(), clear_trail(), "center", shapes[destination].active)
+    apply_static_states()
+    place_cursor(destination, destination, clear_trail())
     return
   end
 
@@ -282,17 +322,12 @@ local function apply_focus(focused)
   local decay = decay_for(distance)
   local stretch_frames = frames(decay * 0.42)
   local settle_frames = frames(decay * 0.58)
-  -- The head sticks to the leading edge. The body is the trail behind it.
-  local align = destination > origin and "right" or "left"
   local lo = math.min(origin, destination)
   local hi = math.max(origin, destination)
 
-  -- Uncover the digit the mark is leaving. The destination digit stays until
-  -- the head arrives, so it does not vanish ahead of the trail.
   moving = true
   local theme_at_move = theme_generation
-  show_digits(nil)
-  head:set({ icon = { string = shapes[destination].active } })
+  apply_static_states()
 
   local origin_left, origin_width = span_geometry(origin, origin)
   local stretch_left, stretch_width = span_geometry(lo, hi)
@@ -301,50 +336,48 @@ local function apply_focus(focused)
   local stretch_from = {
     left = origin_left,
     width = origin_width,
-    body = clear_trail(),
-    align = align,
+    body = trail_color(),
   }
   local stretch_to = {
     left = stretch_left,
     width = stretch_width,
     body = trail_color(),
-    align = align,
   }
   local settle_to = {
     left = dest_left,
     width = dest_width,
-    body = clear_trail(),
-    align = align,
+    body = trail_color(),
   }
 
-  animate_cursor(generation, stretch_from, stretch_to, stretch_frames)
-
-  -- Lua timer instead of `sbar.exec("sleep ...")`: a workspace switch no
-  -- longer spawns two shell processes just to wait for the animation.
-  sbar.delay(stretch_frames / frame_rate, function()
+  cursor_frame(stretch_from.left, stretch_from.width, stretch_from.body)
+  -- Chain phases by completion callback, not wall-clock timers: a timer
+  -- set for settle_frames/frame_rate races the last animation step (delay
+  -- slack accumulates over chained steps), which could leave the trail
+  -- head visible at rest or cut a phase boundary short.
+  animate_cursor(generation, stretch_from, stretch_to, stretch_frames, function()
     if generation ~= move_generation then
       return
     end
-    show_digits(focused)
-    animate_cursor(generation, stretch_to, settle_to, settle_frames)
-    sbar.delay(settle_frames / frame_rate, function()
+    animate_cursor(generation, stretch_to, settle_to, settle_frames, function()
       if generation ~= move_generation then
         return
       end
       moving = false
-      -- A theme change during the move is applied once the tail has caught up.
-      -- Same colors skip the extra set, which would nudge the window title.
+      place_cursor(destination, destination, clear_trail())
+      -- A theme change during the move is applied once the tail has
+      -- caught up; the static-state cache skips sets that change nothing.
       if theme_generation ~= theme_at_move then
-        recolor_if_resting()
+        apply_static_states()
       end
     end)
   end)
 end
 
-sbar.add("item", "apple", {
+apple_item = sbar.add("item", "apple", {
   position = "left",
   padding_left = 0,
-  padding_right = 0,
+  -- One extra spacing unit of air between the apple and workspace 1.
+  padding_right = pad,
   icon = {
     string = apple_icon,
     font = apple_font,
@@ -358,23 +391,33 @@ sbar.add("item", "apple", {
   background = { drawing = false },
 })
 
-for sid = 1, workspace_count do
+for sid = 1, 4 do
   local id = tostring(sid)
   local workspace = sbar.add("item", "workspace." .. id, {
     position = "left",
-    padding_left = 0,
-    padding_right = 0,
+    padding_left = dot_pad_left,
+    padding_right = slot_width - dot_size - dot_pad_left,
     icon = {
-      string = shapes[sid].idle,
-      font = glyph_font,
-      color = colors.white,
+      string = "",
+      font = {
+        family = "FantasqueSansM Nerd Font Mono",
+        style = "Bold",
+        size = 13.0,
+      },
+      color = 0,
       align = "center",
-      width = slot_widths[sid],
-      padding_left = slot_pad,
-      padding_right = slot_pad,
+      width = dot_size,
+      padding_left = 0,
+      padding_right = 0,
     },
     label = { drawing = false },
-    background = { drawing = false },
+    background = {
+      color = 0,
+      border_color = empty_border,
+      border_width = 1,
+      height = dot_size,
+      corner_radius = dot_size / 2,
+    },
   })
 
   workspace:subscribe("mouse.clicked", function(env)
@@ -387,26 +430,165 @@ for sid = 1, workspace_count do
 end
 
 refresh_theme()
+refresh_occupied()
 
-local rest = cursor_place(1, 1, with_alpha(0, trail_rgb), with_alpha(0, trail_rgb), "center", shapes[1].active)
+local rest = cursor_place(1, 1, clear_trail())
 rest.position = "left"
--- The theme file only changes when Scene rewrites it, and system_woke refreshes
--- it too. A 2-minute poll keeps the accent current without a wakeup every 30s.
+-- The theme file only changes when Scene rewrites it, and system_woke
+-- refreshes it too. A 2-minute poll keeps the accent (and, as a backstop,
+-- the occupied state) current without a wakeup every 30s.
 rest.update_freq = 120
-rest.icon.font = glyph_font
-rest.icon.padding_left = 0
-rest.icon.padding_right = 0
 rest.label = { drawing = false }
 head = sbar.add("item", "workspace.cursor", rest)
 
 head:subscribe({ "routine", "system_woke" }, function()
   refresh_theme()
+  refresh_occupied()
 end)
 
 workspaces["1"]:subscribe("aerospace_workspace_change", function(env)
   apply_focus(env.FOCUSED_WORKSPACE)
 end)
 
+workspaces["1"]:subscribe("front_app_switched", function()
+  refresh_occupied()
+end)
+
 sbar.exec("aerospace list-workspaces --focused", function(focused)
   apply_focus(focused)
+end)
+
+-- Apple menu popup: Sleep, Lock Screen, System Settings only.
+apple_item:set({
+  popup = {
+    align = "left",
+    background = {
+      color = 0xf2181825,
+      border_color = 0x33ffffff,
+      border_width = 1,
+      corner_radius = 10,
+    },
+  },
+})
+
+-- { label, icon codepoint, command }
+-- No Restart/Shut Down rows: not wanted (and their handlers were the
+-- 2026-12-09 unattended reboot-loop mechanism). Use the real Apple menu.
+local apple_actions = {
+  { "Sleep", 0xf186, "pmset sleepnow" },
+  { "Lock Screen", 0xf023, "osascript -e 'tell application \"System Events\" to keystroke \"q\" using {control down, command down}'" },
+  { "System Settings", 0xf013, "open -a 'System Settings'" },
+}
+
+local apple_rows = {}
+local apple_hover_color = 0x00000000
+local apple_hide_generation = 0
+
+local function apple_schedule_close()
+  apple_hide_generation = apple_hide_generation + 1
+  local generation = apple_hide_generation
+  sbar.delay(0.4, function()
+    if generation == apple_hide_generation then
+      apple_item:set({ popup = { drawing = false } })
+    end
+  end)
+end
+
+local function apple_cancel_close()
+  apple_hide_generation = apple_hide_generation + 1
+end
+
+local function apple_row(name, props)
+  local entry = sbar.add("item", name, props)
+  table.insert(apple_rows, entry)
+  return entry
+end
+
+for i, action in ipairs(apple_actions) do
+  if i == 4 then
+    -- Separator above the destructive actions, macOS-menu style. A text
+    -- rule: background-only items collapse to zero width in popups.
+    -- Not tracked in apple_rows: the hover reset must not blank it.
+    sbar.add("item", "apple.menu.sep", {
+      position = "popup.apple",
+      padding_left = 10,
+      padding_right = 0,
+      icon = { drawing = false, width = 0 },
+      label = {
+        string = string.rep("─", 24),
+        font = {
+          family = "FantasqueSansM Nerd Font",
+          style = "Bold",
+          size = 8.0,
+        },
+        color = 0x66ffffff,
+      },
+      background = { drawing = false },
+    })
+  end
+  local entry = apple_row("apple.menu" .. i, {
+    position = "popup.apple",
+    padding_left = 0,
+    padding_right = 0,
+    icon = {
+      string = utf8.char(action[2]),
+      font = {
+        family = "FantasqueSansM Nerd Font",
+        style = "Bold",
+        size = 13.0,
+      },
+      color = colors.white,
+      align = "center",
+      width = 16,
+      padding_left = 10,
+      padding_right = 6,
+    },
+    label = {
+      string = action[1],
+      font = {
+        family = "FantasqueSansM Nerd Font",
+        style = "Bold",
+        size = 12.0,
+      },
+      color = colors.white,
+      padding_left = 2,
+      padding_right = 14,
+    },
+    background = {
+      height = 24,
+      corner_radius = 6,
+      color = 0x00000000,
+    },
+  })
+  entry:subscribe("mouse.entered", function()
+    apple_cancel_close()
+    entry:set({ background = { color = apple_hover_color } })
+  end)
+  entry:subscribe({ "mouse.exited", "mouse.exited.global" }, function()
+    entry:set({ background = { color = 0x00000000 } })
+    apple_schedule_close()
+  end)
+  entry:subscribe("mouse.clicked", function()
+    apple_item:set({ popup = { drawing = false } })
+    sbar.exec(action[3])
+  end)
+end
+
+apple_item:subscribe("mouse.clicked", function()
+  -- Reset any stale hover highlight, then toggle.
+  apple_hover_color = with_alpha(0x38, accent_rgb)
+  apple_cancel_close()
+  for _, row in ipairs(apple_rows) do
+    row:set({ background = { color = 0x00000000 } })
+  end
+  apple_item:set({ popup = { drawing = "toggle" } })
+end)
+
+-- Close when the cursor leaves the menu, or when focus moves elsewhere
+-- (clicking another app/window, or switching workspace by keyboard).
+apple_item:subscribe("mouse.entered", apple_cancel_close)
+apple_item:subscribe({ "mouse.exited", "mouse.exited.global" }, apple_schedule_close)
+apple_item:subscribe({ "front_app_switched", "aerospace_workspace_change" }, function()
+  apple_cancel_close()
+  apple_item:set({ popup = { drawing = false } })
 end)

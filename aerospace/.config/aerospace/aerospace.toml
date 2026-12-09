@@ -5,7 +5,9 @@ exec-on-workspace-change = [
   'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE'
 ]
 after-startup-command = [
-  'exec-and-forget borders'
+  'exec-and-forget borders',
+  'exec-and-forget open -a Rex',
+  'exec-and-forget open -a Helium',
 ]
 
 # Start AeroSpace at login
@@ -36,14 +38,14 @@ persistent-workspaces = [
     "4",
 ]
 
-# Gaps between windows (inner-*) and between monitor edges (outer-*)
+# Gaps disabled (set to 0). Gaps between windows (inner-*) and between monitor edges (outer-*)
 [gaps]
-inner.horizontal = 8
-inner.vertical =   8
-outer.left =       8
-outer.bottom =     8
-outer.right =      8
-outer.top =        8
+inner.horizontal = 10
+inner.vertical =   10
+outer.left =       10
+outer.bottom =     10
+outer.right =      10
+outer.top =        16
 
 # 'main' binding mode declaration
 [mode.main.binding]
@@ -115,6 +117,10 @@ l = ['join-with right', 'mode main']
 # App-to-workspace rules
 [[on-window-detected]]
 if.app-id = 'net.kovidgoyal.kitty'
+run = "move-node-to-workspace 1"
+
+[[on-window-detected]]
+if.app-id = 'com.superlogical.rex'
 run = "move-node-to-workspace 1"
 
 # Specific Brave popups/extensions must precede the general rule

@@ -6,4 +6,4 @@ require("items.clock")
 require("items.battery")
 require("items.wifi")
 require("items.volume")
--- require("items.reminder") -- disabled
+require("items.media")

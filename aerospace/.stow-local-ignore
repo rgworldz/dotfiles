@@ -1,5 +1,0 @@
-# macOS-only package (AeroSpace window manager).
-# Never stow this on Linux/Omarchy: Hyprland handles tiling.
-# Ignoring everything makes `stow aerospace` a safe no-op.
-# Delete this file to enable stowing on macOS.
-.*

@@ -3,7 +3,7 @@ local colors = require("colors")
 
 -- Single spacing unit: each item gets this much margin per side, so adjacent
 -- widgets are always 2x apart. Icon/label padding is only for spacing inside a
--- widget (e.g. the reminder's icon and label). Tune here, not per item.
+-- widget (e.g. the media item's icon and label). Tune here, not per item.
 -- The workspace cluster uses this same value, but as icon padding only.
 local spacing = 8
 
@@ -16,23 +16,23 @@ sbar.default({
   padding_right = spacing,
   icon = {
     font = {
-      family = "JetBrainsMono Nerd Font",
-      style = "Regular",
-      size = 13.0,
+      family = "FantasqueSansM Nerd Font",
+      style = "Bold",
+      size = 15.0,
     },
     color = colors.white,
   },
   label = {
     font = {
-      family = "JetBrainsMono Nerd Font",
-      style = "Regular",
-      size = 13.0,
+      family = "FantasqueSansM Nerd Font",
+      style = "Bold",
+      size = 15.0,
     },
     color = colors.white,
   },
   background = {
-    corner_radius = 8,
-    height = 26,
+    corner_radius = 10,
+    height = 30,
     color = colors.item_bg,
   },
 })
