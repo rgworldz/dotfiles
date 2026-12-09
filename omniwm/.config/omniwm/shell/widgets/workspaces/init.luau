@@ -164,7 +164,6 @@ local function windowIcon(item: BarItem, workspace: BarWorkspace, bar: Bar, m: M
     icon.dy = m.vertical and shift or 0
     icon.target = "window " .. item.id
     icon.menu = true
-    icon.preview = true
     icon.drag = true
     icon.help = windowHelp(item, bar)
     if drag ~= nil and contains(drag.icons, item.id) then
