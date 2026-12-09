@@ -28,14 +28,22 @@ apply_profile() {
     local pid=$1 profile other
     profile=$(sed -n 's/^[[:space:]]*profile[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$CONFIG" 2>/dev/null | head -n 1)
     [[ -z "$profile" ]] && profile="wayline"
-    other="default"
-    [[ "$profile" == "default" ]] && other="wayline"
+    # Toggle via a sibling scene-themed profile, not "default": default uses
+    # the wallpaper theme, so routing through it visibly flashed the bar
+    # (wallpaper look x2-3, then back) on every reapply, e.g. after Esc from
+    # fullscreen. duskline <-> wayline are both scene-themed lookalikes.
+    case "$profile" in
+        duskline) other="wayline" ;;
+        wayline)  other="duskline" ;;
+        *)        other="default" ;;
+    esac
     for attempt in {1..30}; do
         if omniwmctl ping >/dev/null 2>&1; then
             sleep 0.5
             omniwmctl shell profile "$other" >/dev/null 2>&1
             sleep 0.5
             omniwmctl shell profile "$profile" >/dev/null 2>&1
+            last_apply=$(date +%s)
             log "re-applied profile $profile (pid $pid)"
             return 0
         fi
@@ -49,6 +57,7 @@ log "watcher started"
 
 last_pid=""
 last_wall=""
+last_apply=0
 
 while true; do
     pid=$(pgrep -x OmniWM | head -n 1)
@@ -61,9 +70,14 @@ while true; do
             wall=$(stat -f %m "$WALLPAPER" 2>/dev/null)
         fi
     elif [[ -n "$pid" && -n "$wall" && -n "$last_wall" && "$wall" != "$last_wall" ]]; then
-        sleep 2
-        apply_profile "$pid"
-        wall=$(stat -f %m "$WALLPAPER" 2>/dev/null)
+        # macOS touches the wallpaper plist on fullscreen/workspace
+        # transitions, often several times within a minute; debounce so a
+        # burst (e.g. Esc from fullscreen) reapplies at most once a minute.
+        if (( $(date +%s) - last_apply >= 60 )); then
+            sleep 2
+            apply_profile "$pid"
+            wall=$(stat -f %m "$WALLPAPER" 2>/dev/null)
+        fi
     fi
     [[ -z "$pid" ]] && last_pid=""
     last_wall="$wall"
