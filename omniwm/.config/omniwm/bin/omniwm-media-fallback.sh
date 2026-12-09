@@ -13,8 +13,24 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 OUT="${TMPDIR:-/tmp}/omniwm-media-fallback.txt"
 TMP="${OUT}.tmp.$$"
 
+mr_playing() {
+    # Real play/pause state from MediaRemote playbackRate (livestreams omit
+    # isPlaying; browser JS probe is usually off). Echoes 1/0, fails if unknown.
+    local out rate title
+    out=$(timeout 8 swift "$HOME/.config/omniwm/bin/nowplaying-rate.swift" 2>/dev/null)
+    rate=$(print -r -- "$out" | head -n 1)
+    title=$(print -r -- "$out" | sed -n '2p')
+    [[ -z "$title" || "$rate" == "-1" || -z "$rate" ]] && return 1
+    awk -v r="$rate" 'BEGIN{exit !(r > 0)}' && print -r -- 1 || print -r -- 0
+}
+
 emit() {
     local ts=$(date +%s)
+    # Override static/probe playing state with MediaRemote rate when available.
+    if [[ -n "$1" ]]; then
+        local mr=""
+        mr=$(mr_playing) && [[ -n "$mr" ]] && set -- "$1" "$2" "$3" "$4" "$mr" "$6" "$7"
+    fi
     {
         print -r -- "title=$1"
         print -r -- "artist=$2"
