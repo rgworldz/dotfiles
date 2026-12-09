@@ -591,10 +591,10 @@ function render(ctx: Context)
         end
     end
     if m.indicator ~= "pills" then
-        -- Long rounded pill outline around the whole workspace group.
-        -- No fill: with host item backgrounds on, a filled container
-        -- paints a grey track behind the items.
+        -- Long rounded pill outline around the whole workspace group, with
+        -- a frosted glass material instead of a flat fill.
         pills.radius = look.radius(m.across / 2)
+        pills.material = "glass"
         pills.border = "border"
         pills.borderWidth = 0.5
         pills[if m.vertical then "w" else "h"] = m.across
