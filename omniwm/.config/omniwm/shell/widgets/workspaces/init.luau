@@ -595,7 +595,6 @@ function render(ctx: Context)
         -- the per-widget native pills elsewhere in the bar. (Not gated on
         -- m.capsule: with a transparent native bar that flag is false.)
         pills.radius = look.radius(m.across / 2)
-        pills.fill = "surface"
         pills.border = "border"
         pills.borderWidth = 0.5
         pills[if m.vertical then "w" else "h"] = m.across
