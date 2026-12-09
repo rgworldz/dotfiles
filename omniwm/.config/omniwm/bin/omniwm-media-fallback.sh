@@ -67,9 +67,15 @@ clean_title() {
     print -r -- "$t"
 }
 
+app_running() {
+    # Never `tell application` a non-running app: AppleScript would launch it.
+    pgrep -f "$1" >/dev/null 2>&1
+}
+
 chromium_fetch() {
-    # $1 = literal app name, $2 = bundle id
+    # $1 = literal app name, $2 = bundle id, $3 = running-process pattern
     local app="$1" bundle="$2" result title rest url probe playing live artist=""
+    app_running "$3" || return 1
     result=$(osascript <<AS 2>/dev/null
 tell application "${app}"
 	set candidate to ""
@@ -110,9 +116,11 @@ AS
     emit "$title" "$artist" "$app" "$bundle" "$playing" "$live" "$url"
 }
 
-chromium_fetch "Helium" "net.imput.helium" && exit 0
-chromium_fetch "Google Chrome" "com.google.Chrome" && exit 0
+chromium_fetch "Helium" "net.imput.helium" "Helium.app/Contents/MacOS/Helium" && exit 0
+chromium_fetch "Google Chrome" "com.google.Chrome" "Google Chrome.app/Contents/MacOS/Google Chrome" && exit 0
 
+result=""
+if app_running "Safari.app/Contents/MacOS/Safari"; then
 result=$(osascript <<'AS' 2>/dev/null
 tell application "Safari"
 	repeat with w in windows
@@ -132,6 +140,7 @@ end tell
 return ""
 AS
 )
+fi
 if [[ -n "$result" ]]; then
     result="${result//$'\x1f'/|}"
     probe="${result##*|}"; rest="${result%|*}"
