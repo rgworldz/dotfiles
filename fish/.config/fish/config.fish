@@ -4,7 +4,6 @@
 
 # User paths (fish_add_path safely ignores non-existent directories)
 fish_add_path ~/.cargo/bin ~/.local/bin
-test -d /var/home/playtron/.lmstudio/bin; and fish_add_path /var/home/playtron/.lmstudio/bin
 
 # Global environment variables
 set -gx STARSHIP_CONFIG ~/.config/starship/starship.toml
@@ -18,6 +17,11 @@ switch (uname)
         fish_add_path /opt/homebrew/bin
         if test -x /opt/homebrew/bin/brew
             eval (/opt/homebrew/bin/brew shellenv)
+            # Speed & privacy tuning
+            set -gx HOMEBREW_NO_AUTO_UPDATE 1     # skip slow auto-update before every install
+            set -gx HOMEBREW_NO_ANALYTICS 1       # no analytics ping
+            set -gx HOMEBREW_NO_ENV_HINTS 1       # hide env-var hints
+            set -gx HOMEBREW_INSTALL_CLEANUP 1    # auto-clean old versions after upgrades
         end
     case Linux
         # Linuxbrew (supports KDE SuiPlay0x1)
@@ -200,9 +204,6 @@ if status is-interactive
     end
 
 end
-
-# Added by T3 Code
-fish_add_path --append --path $HOME/.local/bin
 
 # >>> grok installer >>>
 fish_add_path $HOME/.grok/bin

@@ -24,16 +24,16 @@ $time\
 \n$character"""
 
 [palettes.scene]
-accent_cyan = "#94e2d5"
-accent_green = "#a6e3a1"
-accent_pink = "#f5c2e7"
-accent_coral = "#f38ba8"
-ink_dark = "#1e1e2e"
-muted_fg = "#cdd6f4"
-pill_dir = "#89b4fa"
-pill_vcs = "#36384a"
-pill_lang = "#2c2d3e"
-pill_time = "#232434"
+accent_cyan = "#14dfe0"
+accent_green = "#81dd85"
+accent_pink = "#e491e9"
+accent_coral = "#fe8b7f"
+ink_dark = "#1e0e33"
+muted_fg = "#e1d1e4"
+pill_dir = "#fe6ab9"
+pill_vcs = "#39294c"
+pill_lang = "#2e1e41"
+pill_time = "#241438"
 
 [directory]
 style = "bold fg:ink_dark bg:pill_dir"
@@ -60,9 +60,6 @@ vimcmd_visual_symbol = "[V](bold fg:accent_pink)"
 vimcmd_replace_symbol = "[R](bold fg:accent_coral)"
 vimcmd_replace_one_symbol = "[R](bold fg:accent_coral)"
 
-[package]
-disabled = true
-
 [git_branch]
 symbol = ""
 style = "bg:pill_vcs"
@@ -84,7 +81,9 @@ format = '[[($all )](fg:accent_pink bg:pill_vcs)]($style)'
 [nodejs]
 symbol = ""
 style = "bg:pill_lang"
-format = '[[ $symbol ($version) ](fg:accent_green bg:pill_lang)]($style)'
+# No ($version): skips the `node --version` subprocess that occasionally
+# exceeded starship's 500ms command timeout.
+format = '[[ $symbol ](fg:accent_green bg:pill_lang)]($style)'
 
 [bun]
 symbol = ""
@@ -118,25 +117,7 @@ format = "[ $symbol ]($style)"
 disabled = false
 
 [os.symbols]
-Windows = "󰍲"
-Ubuntu = "󰕈"
-SUSE = ""
-Raspbian = "󰐿"
-Mint = "󰣭"
 Macos = "󰀵"
-Manjaro = ""
 Linux = "󰌽"
-Gentoo = "󰣨"
-Fedora = "󰣛"
-Alpine = ""
-Amazon = ""
-Android = ""
-AOSC = ""
 Arch = "󰣇"
-Artix = "󰣇"
 EndeavourOS = ""
-CentOS = ""
-Debian = "󰣚"
-Redhat = "󱄛"
-RedHatEnterprise = "󱄛"
-Pop = ""

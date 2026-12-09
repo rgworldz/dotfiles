@@ -10,6 +10,8 @@ exec python3 - <<'PY'
 import json
 import os
 import re
+import shutil
+import subprocess
 
 STARSHIP_LINK = os.path.expanduser("~/.config/starship/starship.toml")
 EZA_THEME = os.path.expanduser("~/.config/eza/theme.yml")
@@ -92,6 +94,10 @@ blue = get_ansi(4) or normalize_hex(iface.get("info")) or accent
 magenta = get_ansi(5) or accent
 cyan = get_ansi(6) or accent
 muted = normalize_hex(iface.get("muted")) or get_ansi(8) or blend_hex(bg, fg, 0.45)
+bright_black = get_ansi(8) or muted
+bright_yellow = get_ansi(11) or yellow
+selection = normalize_hex(iface.get("selection")) or blend_hex(bg, fg, 0.18)
+search = normalize_hex(iface.get("search")) or blend_hex(bg, accent, 0.18)
 
 # 1. Update Starship [palettes.scene]
 if os.path.exists(STARSHIP_LINK):
@@ -215,4 +221,43 @@ if os.path.exists(eza_target):
 if existing_eza != eza_yaml:
     with open(eza_target, "w", encoding="utf-8") as f:
         f.write(eza_yaml)
+
+# 5. Update fish syntax highlighting so the command line follows Scene's palette.
+# Scene has no fish integration of its own, so the universal fish_color_* values
+# were left on whatever theme was chosen last (GitHub Dark blue). Set them from
+# the same ANSI/interface colors used above.
+fish_bin = shutil.which("fish")
+if fish_bin:
+    fish_colors = [
+        ("fish_color_normal", [fg]),
+        ("fish_color_command", [cyan]),
+        ("fish_color_keyword", [magenta]),
+        ("fish_color_param", [fg]),
+        ("fish_color_option", [muted]),
+        ("fish_color_quote", [bright_yellow]),
+        ("fish_color_redirection", [green]),
+        ("fish_color_end", [muted]),
+        ("fish_color_error", [red]),
+        ("fish_color_comment", [bright_black]),
+        ("fish_color_operator", [cyan]),
+        ("fish_color_escape", [cyan]),
+        ("fish_color_autosuggestion", [muted]),
+        ("fish_color_cwd", [accent]),
+        ("fish_color_user", [green]),
+        ("fish_color_host", [cyan]),
+        ("fish_color_cancel", [fg]),
+        ("fish_color_valid_path", ["--underline"]),
+        ("fish_color_selection", [f"--background={selection.lstrip('#')}"]),
+        ("fish_color_search_match", [f"--background={search.lstrip('#')}"]),
+        ("fish_pager_color_prefix", [cyan, "--bold"]),
+        ("fish_pager_color_completion", [fg]),
+        ("fish_pager_color_description", [muted]),
+        ("fish_pager_color_progress", [accent]),
+        ("fish_pager_color_selected_background", [f"--background={selection.lstrip('#')}"]),
+    ]
+    fish_script = "\n".join(
+        f"set -U {name} " + " ".join(f"'{value}'" for value in values)
+        for name, values in fish_colors
+    )
+    subprocess.run([fish_bin, "-c", fish_script], check=False, capture_output=True)
 PY
