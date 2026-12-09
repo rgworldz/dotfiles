@@ -17,18 +17,15 @@ same sanity failure the scraper signals.
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import math
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-# Reuse the scraper's fetching/decoding (same directory).
-_spec = importlib.util.spec_from_file_location(
-    "scrape_via_leaf", Path(__file__).resolve().parent / "scrape_via_leaf.py"
-)
-scrape = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(scrape)
+# Reuse the scraper's fetching/decoding (same directory). A plain import
+# (not importlib exec) so its @dataclass works on every Python version.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import scrape_via_leaf as scrape  # noqa: E402
 
 HALVINGS = [
     date(2012, 11, 28),
