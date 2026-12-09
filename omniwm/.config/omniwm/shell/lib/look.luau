@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-local FONT = "OpenMono"
+local FONT = "FantasqueSansM Nerd Font"
 
 return require("./skin")({
     capsules = true,

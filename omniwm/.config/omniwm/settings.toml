@@ -10,9 +10,9 @@ width = 2.0
 
 [borders.color]
 alpha = 1.0
-blue = 0.980392156863
-green = 0.705882352941
-red = 0.537254901961
+blue = 0.725490196078
+green = 0.41568627451
+red = 0.996078431373
 [borders.glow]
 enabled = false
 opacity = 0.6
@@ -24,18 +24,18 @@ enabled = false
 
 [borders.gradient.end]
 alpha = 1.0
-blue = 0.7
-green = 1.0
-red = 0.0
+blue = 0.878431372549
+green = 0.874509803922
+red = 0.078431372549
 
 [borders.gradient.start]
 alpha = 1.0
-blue = 1.0
-green = 0.4
-red = 0.0
+blue = 0.725490196078
+green = 0.415686274510
+red = 0.996078431373
 
 [clipboard]
-historyEnabled = true
+historyEnabled = false
 ignoredTypes = []
 maxItemBytes = 8388608
 maxItems = 200
@@ -72,7 +72,7 @@ top = 18.0
 
 [general]
 animationSpeed = 1.0
-animationsEnabled = true
+animationsEnabled = false
 defaultLayoutType = "dwindle"
 hotkeysEnabled = true
 hyperKeyModifiers = "Control+Option+Shift+Command"
@@ -94,7 +94,7 @@ mouseWheelSensitivity = 1.0
 overviewGestureEnabled = false
 overviewGestureFingerCount = 4
 resizePreviewStyle = "live"
-scrollEnabled = true
+scrollEnabled = false
 scrollModifierKey = "optionShift"
 scrollSensitivity = 5.0
 trackpadScrollStyle = "snap"
@@ -109,9 +109,9 @@ workspaceSwipeEnabled = false
 workspaceSwipeFingerCount = 3
 
 [hiddenBar]
-enabled = true
+enabled = false
 hiddenBundleIDs = []
-rehideIntervalSeconds = 5.0
+rehideIntervalSeconds = 10.0
 
 [island]
 enabled = false
@@ -154,29 +154,29 @@ zoom = 1.0
 
 [overview.backdrop]
 alpha = 0.0
-blue = 0.08
-green = 0.05
-red = 0.05
+blue = 0.200000000000
+green = 0.054901960784
+red = 0.117647058824
 
 [overview.windowBorders]
 
 [overview.windowBorders.hovered]
 alpha = 1.0
-blue = 1.0
-green = 0.6
-red = 0.4
+blue = 0.725490196078
+green = 0.415686274510
+red = 0.996078431373
 
 [overview.windowBorders.normal]
 alpha = 0.5
-blue = 0.35
-green = 0.3
-red = 0.3
+blue = 0.470588235294
+green = 0.235294117647
+red = 0.325490196078
 
 [overview.windowBorders.selected]
 alpha = 1.0
-blue = 0.4
-green = 0.8
-red = 0.3
+blue = 0.725490196078
+green = 0.415686274510
+red = 0.996078431373
 
 [quakeTerminal]
 animationDuration = 0.2
@@ -244,7 +244,7 @@ hideInNativeFullscreen = true
 hoverPreviewsEnabled = true
 notchActiveZoneWidth = 180.0
 notchMode = "moveBelowMenuBar"
-notificationBadgeRefreshIntervalSeconds = 5.0
+notificationBadgeRefreshIntervalSeconds = 30.0
 notificationBadges = "off"
 position = "overlappingMenuBar"
 reserveLayoutSpace = false

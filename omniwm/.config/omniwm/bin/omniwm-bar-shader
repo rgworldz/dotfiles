@@ -1,0 +1,71 @@
+#!/bin/zsh
+# Re-apply the OmniShell profile after events that drop a profile's `barShader`.
+#
+# OmniWM 0.9.0 does not attach a profile's `barShader` on a cold launch, and a
+# shell/theme reload (for example after changing the wallpaper) can drop it too.
+# This re-applies the active profile once per OmniWM start and after wallpaper
+# changes, so the rounded bar background survives restarts and theme updates.
+#
+# Remove with: launchctl bootout gui/$(id -u)/com.rg8.omniwm-bar-shader
+
+setopt no_nomatch
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+CONFIG="$HOME/.config/omniwm/shell/shell.luau"
+WALLPAPER="$HOME/Library/Application Support/com.apple.wallpaper/Store/Index.plist"
+LOG="$HOME/Library/Logs/omniwm-bar-shader.log"
+
+log() {
+    print -r -- "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"
+}
+
+# Keep the log from growing without bound.
+if [[ -f "$LOG" ]] && (( $(stat -f%z "$LOG") > 65536 )); then
+    tail -n 200 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+fi
+
+apply_profile() {
+    local pid=$1 profile other
+    profile=$(sed -n 's/^[[:space:]]*profile[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$CONFIG" 2>/dev/null | head -n 1)
+    [[ -z "$profile" ]] && profile="wayline"
+    other="default"
+    [[ "$profile" == "default" ]] && other="wayline"
+    for attempt in {1..30}; do
+        if omniwmctl ping >/dev/null 2>&1; then
+            sleep 0.5
+            omniwmctl shell profile "$other" >/dev/null 2>&1
+            sleep 0.5
+            omniwmctl shell profile "$profile" >/dev/null 2>&1
+            log "re-applied profile $profile (pid $pid)"
+            return 0
+        fi
+        sleep 0.5
+    done
+    log "gave up waiting for IPC (pid $pid)"
+    return 1
+}
+
+log "watcher started"
+
+last_pid=""
+last_wall=""
+
+while true; do
+    pid=$(pgrep -x OmniWM | head -n 1)
+    wall=$(stat -f %m "$WALLPAPER" 2>/dev/null)
+
+    if [[ -n "$pid" && "$pid" != "$last_pid" ]]; then
+        if apply_profile "$pid"; then
+            last_pid="$pid"
+
+            wall=$(stat -f %m "$WALLPAPER" 2>/dev/null)
+        fi
+    elif [[ -n "$pid" && -n "$wall" && -n "$last_wall" && "$wall" != "$last_wall" ]]; then
+        sleep 2
+        apply_profile "$pid"
+        wall=$(stat -f %m "$WALLPAPER" 2>/dev/null)
+    fi
+    [[ -z "$pid" ]] && last_pid=""
+    last_wall="$wall"
+    sleep 3
+done
