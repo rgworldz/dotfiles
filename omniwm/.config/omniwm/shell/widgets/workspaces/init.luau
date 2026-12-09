@@ -591,12 +591,9 @@ function render(ctx: Context)
         end
     end
     if m.indicator ~= "pills" then
-        -- Long rounded pill enclosing the whole workspace group, matching
-        -- the per-widget native pills elsewhere in the bar. (Not gated on
-        -- m.capsule: with a transparent native bar that flag is false.)
-        pills.radius = look.radius(m.across / 2)
-        pills.border = "border"
-        pills.borderWidth = 0.5
+        -- No container fill/border/radius here: with host item backgrounds
+        -- on, any container styling paints a grey track behind the group.
+        -- Items sit directly on the transparent bar.
         pills[if m.vertical then "w" else "h"] = m.across
         pills.pad = 4
     end
