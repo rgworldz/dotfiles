@@ -5,6 +5,7 @@ local FONT = "FantasqueSansM Nerd Font"
 
 return require("./skin")({
     capsules = true,
+    hover = "foreground/0",
     commandPalettePanel = function(_, props)
         props.radius = 28
         props.material = "glass"

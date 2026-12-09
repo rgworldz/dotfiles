@@ -12,6 +12,5 @@ function render(ctx: Context)
     local foreground = style.solidBlack and "#FFFFFF" or "foreground"
     return ui.stack{ w = size, h = size, onClick = "menu apple", help = omniwm.l10n("Apple Menu"),
         radius = if capsule then size / 2 else 4,
-        hover = if style.solidBlack then "#FFFFFF1F" else "foreground/0.12",
         ui.symbol{ name = "applelogo", size = icon, w = icon, h = icon, color = foreground } }
 end
