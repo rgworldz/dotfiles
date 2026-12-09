@@ -591,9 +591,12 @@ function render(ctx: Context)
         end
     end
     if m.indicator ~= "pills" then
-        -- No container fill/border/radius here: with host item backgrounds
-        -- on, any container styling paints a grey track behind the group.
-        -- Items sit directly on the transparent bar.
+        -- Long rounded pill outline around the whole workspace group.
+        -- No fill: with host item backgrounds on, a filled container
+        -- paints a grey track behind the items.
+        pills.radius = look.radius(m.across / 2)
+        pills.border = "border"
+        pills.borderWidth = 0.5
         pills[if m.vertical then "w" else "h"] = m.across
         pills.pad = 4
     end
