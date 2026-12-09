@@ -6,9 +6,8 @@ function render(ctx: Context)
     if not style.hidesMenuBar then
         return ui.box{ w = 0, h = 0 }
     end
-    local size = 28
-    local icon = 18
-    local capsule = style.transparent and style.backgrounds
+    local size = style.height - 4
+    local icon = math.floor(size * 0.53)
     local foreground = style.solidBlack and "#FFFFFF" or "foreground"
     return ui.stack{ w = size, h = size, onClick = "menu apple", help = omniwm.l10n("Apple Menu"),
         radius = size / 2, fill = "surface", border = "border", borderWidth = 0.5,
