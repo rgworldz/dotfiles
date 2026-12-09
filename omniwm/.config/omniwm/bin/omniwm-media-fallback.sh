@@ -66,7 +66,7 @@ tell application "${app}"
 				try
 					set probe to execute t javascript "(()=>{const v=document.querySelector('video');return v?[v.paused?'0':'1',isFinite(v.duration)?'0':'1'].join(','):''})()"
 				end try
-				set rec to ti & "|" & u & "|" & probe
+				set rec to ti & (character id 31) & u & (character id 31) & probe
 				if probe starts with "1" then
 					return rec
 				else if candidate is "" then
@@ -80,8 +80,9 @@ end tell
 AS
 )
     [[ -z "$result" ]] && return 1
-    title="${result%%|*}"; rest="${result#*|}"
-    url="${rest%%|*}"; probe="${rest#*|}"
+    result="${result//$'\x1f'/|}"
+    probe="${result##*|}"; rest="${result%|*}"
+    url="${rest##*|}"; title="${rest%|*}"
     playing="${probe%%,*}"; live="${probe##*,}"
     [[ "$playing" != "0" && "$playing" != "1" ]] && playing=1
     [[ "$live" != "0" && "$live" != "1" ]] && live=0
@@ -107,7 +108,7 @@ tell application "Safari"
 				try
 					set probe to do JavaScript "(()=>{const v=document.querySelector('video');return v?[v.paused?'0':'1',isFinite(v.duration)?'0':'1'].join(','):''})()" in t
 				end try
-				return ti & "|" & u & "|" & probe
+				return ti & (character id 31) & u & (character id 31) & probe
 			end if
 		end repeat
 	end repeat
@@ -116,8 +117,9 @@ return ""
 AS
 )
 if [[ -n "$result" ]]; then
-    title="${result%%|*}"; rest="${result#*|}"
-    url="${rest%%|*}"; probe="${rest#*|}"
+    result="${result//$'\x1f'/|}"
+    probe="${result##*|}"; rest="${result%|*}"
+    url="${rest##*|}"; title="${rest%|*}"
     playing="${probe%%,*}"; live="${probe##*,}"
     [[ "$playing" != "0" && "$playing" != "1" ]] && playing=1
     [[ "$live" != "0" && "$live" != "1" ]] && live=0
