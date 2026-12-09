@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTD/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.rg8.omniwm-media-fallback</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>/Users/rg8/dotfiles/omniwm/.config/omniwm/bin/omniwm-media-fallback.sh</string>
+    </array>
+    <key>StartInterval</key>
+    <integer>30</integer>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>ProcessType</key>
+    <string>Background</string>
+    <key>StandardOutPath</key>
+    <string>/Users/rg8/Library/Logs/omniwm-media-fallback.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/rg8/Library/Logs/omniwm-media-fallback.err.log</string>
+</dict>
+</plist>

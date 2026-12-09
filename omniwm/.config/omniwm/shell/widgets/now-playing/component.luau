@@ -5,6 +5,9 @@ local FOREGROUND = "foreground"
 local SECONDARY = "secondaryForeground"
 
 local function clock(seconds: number): string
+    if seconds ~= seconds or seconds == math.huge then
+        return "--:--"
+    end
     local total = math.max(0, math.floor(seconds))
     local hours, minutes, rest = total // 3600, total % 3600 // 60, total % 60
     if hours > 0 then
@@ -13,10 +16,51 @@ local function clock(seconds: number): string
     return string.format("%d:%02d", minutes, rest)
 end
 
+local function fallback(ctx)
+    -- Published as shell vars by omniwm-media-fallback.sh (launchd, 30s)
+    -- when the host media feed is empty (adapter stops on livestream
+    -- duration=inf metadata). Luau sandbox has no io/os.getenv, hence vars.
+    local vars = ctx.data.vars or {}
+    local title = vars.media_fb_title
+    if not title or title == "" then
+        return nil
+    end
+    if os.time() - (tonumber(vars.media_fb_ts or "0") or 0) > 300 then
+        return nil
+    end
+    return {
+        title = title,
+        artist = vars.media_fb_artist or "",
+        app = vars.media_fb_app or "",
+        bundle = vars.media_fb_bundle or "",
+        playing = vars.media_fb_playing or "0",
+        live = vars.media_fb_live or "0",
+    }
+end
+
 local function model(ctx, compact: boolean?)
     local playing = ctx.data.media
+    local fb = nil
     if not playing or playing.title == "" then
-        return nil
+        fb = fallback(ctx)
+        if not fb then
+            return nil
+        end
+        playing = {
+            title = fb.title,
+            artist = fb.artist or "",
+            album = "",
+            app = fb.app or "",
+            bundle = fb.bundle or "",
+            artwork = nil,
+            playing = fb.playing == "1",
+            shuffle = nil,
+            repeatMode = nil,
+            duration = nil,
+            elapsed = nil,
+            rate = 1,
+            sampledAt = ctx.data.seconds,
+        }
     end
     local repeatMode = playing.repeatMode
     local m = {
@@ -43,15 +87,19 @@ local function model(ctx, compact: boolean?)
         return m
     end
     local duration = playing.duration
+    -- Livestreams report duration=inf (and often no isPlaying/elapsed).
+    -- Treat non-finite duration as live: no slider/seek, show a LIVE row.
+    local finiteDuration = duration and duration > 0 and duration ~= math.huge and duration == duration
+    m.isLive = duration == math.huge or (fb ~= nil and fb.live == "1")
     local position = playing.elapsed or 0
-    if playing.playing then
+    if playing.playing and finiteDuration then
         position += math.max(0, ctx.data.seconds - playing.sampledAt) * playing.rate
     end
     m.position = math.max(0, position)
-    if duration and duration > 0 then
+    if finiteDuration then
         m.position = math.min(m.position, duration)
     end
-    if duration and duration > 0 and playing.elapsed ~= nil then
+    if finiteDuration and playing.elapsed ~= nil then
         m.duration = duration
         m.fraction = m.position / duration
         m.elapsedText = clock(m.position)
@@ -163,7 +211,10 @@ local function expanded(ctx)
                     maxWidth = textWidth, lines = 1 },
                 if m.album and m.album ~= "" then ui.text{ text = m.album, size = 10, color = SECONDARY,
                     maxWidth = textWidth, lines = 1 } else nil } } }
-    if m.duration then
+    if m.isLive then
+        rows[#rows + 1] = ui.row{ w = width, gap = 6, align = "center",
+            ui.text{ text = "● LIVE", size = 11, weight = "semibold", color = "red" } }
+    elseif m.duration then
         rows[#rows + 1] = ui.column{ w = width, gap = 4,
             ui.slider{ w = width, h = 12, value = m.fraction, color = "accent", onChange = m.seek },
             ui.row{ w = width,
@@ -195,6 +246,9 @@ return {
     },
     activity = function(ctx)
         local m = model(ctx, true)
-        return { priority = if m and m.playing then 50 else 2, label = if m then m.title else nil }
+        -- Livestreams often omit isPlaying, so host reports playing=false
+        -- even while streaming. Any titled media is island-worthy at 50;
+        -- gating on `playing` made live streams (YouTube/Kick) invisible.
+        return { priority = if m then 50 else 2, label = if m then m.title else nil }
     end,
 }
