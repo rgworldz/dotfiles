@@ -1,6 +1,7 @@
 local sbar = require("sketchybar")
 local colors = require("colors")
 local layout = require("default")
+local util = require("util")
 
 local discharge_icons = {
 	[0] = utf8.char(0xf008e),
@@ -40,41 +41,16 @@ local battery = sbar.add("item", "battery", {
 	-- pmset spawns than the old 10-minute tick.
 	update_freq = 1800,
 	background = { drawing = false },
-	icon = {
-		font = {
-			family = "FantasqueSansM Nerd Font",
-			style = "Bold",
-			size = 17.0,
-		},
-	},
-	label = {
-		drawing = false,
-		font = {
-			family = "FantasqueSansM Nerd Font",
-			style = "Bold",
-			size = 14.0,
-		},
-	},
-	popup = {
-		align = "center",
-		background = {
-			color = 0xee181825,
-			border_color = 0x30ffffff,
-			border_width = 1,
-			corner_radius = 8,
-		},
-	},
+	icon = { font = util.font(17.0) },
+	label = { drawing = false },
+	popup = { align = "center", background = util.popup_bg() },
 })
 
 local battery_popup = sbar.add("item", "battery.popup", {
 	position = "popup." .. battery.name,
 	icon = { drawing = false },
 	label = {
-		font = {
-			family = "FantasqueSansM Nerd Font",
-			style = "Bold",
-			size = 14.0,
-		},
+		font = util.font(14.0),
 		color = colors.white,
 		padding_left = 8,
 		padding_right = 8,
@@ -141,24 +117,12 @@ local function refresh()
 	end)
 end
 
-local hide_generation = 0
+local cancel_hide, schedule_hide = util.hide_debounce(battery, 0.5)
 
 local function show_tooltip()
-	hide_generation = hide_generation + 1
+	cancel_hide()
 	refresh()
 	battery:set({ popup = { drawing = true } })
-end
-
-local function schedule_hide()
-	hide_generation = hide_generation + 1
-	local generation = hide_generation
-	-- 0.5s debounce gives smooth transition between icon and popup,
-	-- and dismisses cleanly after cursor moves away.
-	sbar.delay(0.5, function()
-		if generation == hide_generation then
-			battery:set({ popup = { drawing = false } })
-		end
-	end)
 end
 
 battery:subscribe({ "routine", "system_woke", "power_source_change" }, refresh)

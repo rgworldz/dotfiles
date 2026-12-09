@@ -1,6 +1,7 @@
 local sbar = require("sketchybar")
 local colors = require("colors")
 local layout = require("default")
+local util = require("util")
 
 -- One inset for the apple and every workspace. Item padding is 0 so the
 -- default item margin is not added again, and focus changes do not resize
@@ -27,11 +28,7 @@ local empty_border = 0x73ffffff -- OmniWM foreground/0.45
 -- glyph. 21pt keeps the logo clearly larger than the 15pt digits: ink is
 -- ~15px tall against ~11 for a digit. 14 is the glyph box at 21pt, and the
 -- slot is that box plus the same inset as the digits.
-local apple_font = {
-  family = "FantasqueSansM Nerd Font",
-  style = "Bold",
-  size = 21.0,
-}
+local apple_font = util.font(21.0)
 local apple_slot = 14 + pad * 2
 
 -- Font Awesome apple.
@@ -42,9 +39,7 @@ local apple_icon = utf8.char(0xF179)
 -- puts on the window border. Decay is 0.12s on a far jump and 0.25s adjacent.
 -- The trail stretches from the old dot, then settles onto the new one, at
 -- constant opacity like OmniWM's trail bar (no fade-in pulse mid-stretch).
-local theme_file = os.getenv("HOME") .. "/.config/kitty/scene-theme.conf"
 local accent_rgb = 0xffffff
-local theme_stamp = ""
 local theme_generation = 0
 local decay_fast = 0.12
 local decay_slow = 0.25
@@ -55,50 +50,15 @@ local frame_rate = 120
 local trail_alpha = 0xe0
 local body_height = dot_size
 
-local function trim(value)
-  return tostring(value or ""):match("^%s*(.-)%s*$") or ""
-end
-
 local function with_alpha(alpha, rgb)
   return alpha * 16777216 + rgb
-end
-
-local function read_file(path)
-  local file = io.open(path, "r")
-  if not file then
-    return ""
-  end
-  local text = file:read("*a") or ""
-  file:close()
-  return text
-end
-
--- Scene's accent. Cursor in these themes is near the foreground, so the mark
--- would still look white if it followed that.
-local function accent_from(text)
-  local values = {}
-  for line in text:gmatch("[^\n]+") do
-    local key, hex = line:match("^%s*([%w_]+)%s+#(%x%x%x%x%x%x)%s*$")
-    if key then
-      values[key] = tonumber(hex, 16)
-    end
-  end
-  return values.active_border_color or values.active_tab_background or values.cursor or 0xffffff
-end
-
-local function trail_color()
-  return with_alpha(trail_alpha, accent_rgb)
-end
-
-local function clear_trail()
-  return with_alpha(0, accent_rgb)
 end
 
 local function decay_for(distance)
   if distance <= 1 then
     return decay_slow
   end
-  local t = math.min((distance - 1) / (4 - 1 - 1), 1)
+  local t = math.min((distance - 1) / 2, 1)
   return decay_slow + (decay_fast - decay_slow) * t
 end
 
@@ -114,28 +74,6 @@ local function span_geometry(lo, hi)
   return left, width
 end
 
--- The trail head sits after the last workspace. padding_left pulls its left
--- edge over a slot; padding_right returns that width so the title does not
--- move. The icon itself is empty: the drawn background pill is the trail.
-local function cursor_place(lo, hi, body_color)
-  local left, width = span_geometry(lo, hi)
-  return {
-    padding_left = left,
-    padding_right = -left - width,
-    icon = {
-      string = "",
-      color = 0,
-      align = "center",
-      width = width,
-    },
-    background = {
-      color = body_color,
-      height = body_height,
-      corner_radius = body_height / 2,
-    },
-  }
-end
-
 sbar.add("event", "aerospace_workspace_change")
 
 local workspaces = {}
@@ -146,10 +84,6 @@ local apple_item
 local focused_id
 local move_generation = 0
 local moving = false
-
-local function place_cursor(lo, hi, body_color)
-  head:set(cursor_place(lo, hi, body_color))
-end
 
 -- Sketchybar rounds every animated number independently with (1-s)*a+s*b+0.5
 -- truncated toward zero. On a negative padding_left that reads 1px too far
@@ -187,6 +121,11 @@ local function cursor_frame(left, width, body_color)
   })
 end
 
+local function place_cursor(lo, hi, body_color)
+  local left, width = span_geometry(lo, hi)
+  cursor_frame(left, width, body_color)
+end
+
 local function animate_cursor(generation, from, to, frame_count, on_done)
   frame_count = math.max(1, frame_count)
   local step
@@ -219,7 +158,7 @@ local function ws_marker(id)
   local fill = 0
   local border = empty_border
   local border_width = 1
-  if tostring(id) == focused_id then
+  if id == focused_id then
     marker_pad = focused_pad_left
     marker_right = slot_width - focused_len - focused_pad_left
     marker_len = focused_len
@@ -247,7 +186,7 @@ end
 
 local function apply_static_states()
   for id = 1, 4 do
-    local key = (tostring(id) == focused_id and "focused" or (occupied[id] and "occupied" or "empty"))
+    local key = (id == focused_id and "focused" or (occupied[id] and "occupied" or "empty"))
       .. ":" .. accent_rgb
     if static_state[id] ~= key then
       static_state[id] = key
@@ -259,20 +198,13 @@ end
 -- Reread Scene's theme file. Recolor only at rest so a poll cannot fight
 -- the trail; a change mid-move is applied when the trail settles.
 local function refresh_theme()
-  local text = read_file(theme_file)
-  if text == theme_stamp then
-    return
-  end
-  theme_stamp = text
-  local accent = accent_from(text)
+  local accent = util.accent_rgb(accent_rgb)
   if accent == accent_rgb then
     return
   end
   accent_rgb = accent
   theme_generation = theme_generation + 1
-  if apple_item then
-    apple_item:set({ icon = { color = with_alpha(0xff, accent_rgb) } })
-  end
+  apple_item:set({ icon = { color = with_alpha(0xff, accent_rgb) } })
   if not moving then
     apply_static_states()
   end
@@ -285,7 +217,7 @@ local function refresh_occupied()
   sbar.exec("aerospace list-windows --all --format '%{workspace}'", function(out)
     local seen = {}
     for line in tostring(out or ""):gmatch("[^\n]+") do
-      local id = tonumber(trim(line))
+      local id = tonumber(util.trim(line))
       if id then
         seen[id] = true
       end
@@ -300,19 +232,18 @@ local function refresh_occupied()
 end
 
 local function apply_focus(focused)
-  focused = trim(focused)
-  local destination = tonumber(focused)
-  if not destination or not workspaces[focused] then
+  local destination = tonumber(util.trim(focused))
+  if not destination or not workspaces[tostring(destination)] then
     return
   end
 
-  local origin = focused_id and tonumber(focused_id) or nil
-  focused_id = focused
+  local origin = focused_id
+  focused_id = destination
 
   if not origin or origin == destination then
     moving = false
     apply_static_states()
-    place_cursor(destination, destination, clear_trail())
+    place_cursor(destination, destination, with_alpha(0, accent_rgb))
     return
   end
 
@@ -333,21 +264,12 @@ local function apply_focus(focused)
   local stretch_left, stretch_width = span_geometry(lo, hi)
   local dest_left, dest_width = span_geometry(destination, destination)
 
-  local stretch_from = {
-    left = origin_left,
-    width = origin_width,
-    body = trail_color(),
-  }
-  local stretch_to = {
-    left = stretch_left,
-    width = stretch_width,
-    body = trail_color(),
-  }
-  local settle_to = {
-    left = dest_left,
-    width = dest_width,
-    body = trail_color(),
-  }
+  -- Body color is constant across both phases (no fade), so the lerp
+  -- between equal endpoints collapses to one captured value.
+  local trail = with_alpha(trail_alpha, accent_rgb)
+  local stretch_from = { left = origin_left, width = origin_width, body = trail }
+  local stretch_to = { left = stretch_left, width = stretch_width, body = trail }
+  local settle_to = { left = dest_left, width = dest_width, body = trail }
 
   cursor_frame(stretch_from.left, stretch_from.width, stretch_from.body)
   -- Chain phases by completion callback, not wall-clock timers: a timer
@@ -363,7 +285,7 @@ local function apply_focus(focused)
         return
       end
       moving = false
-      place_cursor(destination, destination, clear_trail())
+      place_cursor(destination, destination, with_alpha(0, accent_rgb))
       -- A theme change during the move is applied once the tail has
       -- caught up; the static-state cache skips sets that change nothing.
       if theme_generation ~= theme_at_move then
@@ -399,11 +321,6 @@ for sid = 1, 4 do
     padding_right = slot_width - dot_size - dot_pad_left,
     icon = {
       string = "",
-      font = {
-        family = "FantasqueSansM Nerd Font Mono",
-        style = "Bold",
-        size = 13.0,
-      },
       color = 0,
       align = "center",
       width = dot_size,
@@ -432,14 +349,23 @@ end
 refresh_theme()
 refresh_occupied()
 
-local rest = cursor_place(1, 1, clear_trail())
-rest.position = "left"
--- The theme file only changes when Scene rewrites it, and system_woke
--- refreshes it too. A 2-minute poll keeps the accent (and, as a backstop,
--- the occupied state) current without a wakeup every 30s.
-rest.update_freq = 120
-rest.label = { drawing = false }
-head = sbar.add("item", "workspace.cursor", rest)
+local rest_left, rest_width = span_geometry(1, 1)
+head = sbar.add("item", "workspace.cursor", {
+  position = "left",
+  -- The theme file only changes when Scene rewrites it, and system_woke
+  -- refreshes it too. A 2-minute poll keeps the accent (and, as a backstop,
+  -- the occupied state) current without a wakeup every 30s.
+  update_freq = 120,
+  padding_left = rest_left,
+  padding_right = -rest_left - rest_width,
+  icon = { string = "", color = 0, align = "center", width = rest_width },
+  label = { drawing = false },
+  background = {
+    color = with_alpha(0, accent_rgb),
+    height = body_height,
+    corner_radius = body_height / 2,
+  },
+})
 
 head:subscribe({ "routine", "system_woke" }, function()
   refresh_theme()
@@ -482,21 +408,7 @@ local apple_actions = {
 
 local apple_rows = {}
 local apple_hover_color = 0x00000000
-local apple_hide_generation = 0
-
-local function apple_schedule_close()
-  apple_hide_generation = apple_hide_generation + 1
-  local generation = apple_hide_generation
-  sbar.delay(0.4, function()
-    if generation == apple_hide_generation then
-      apple_item:set({ popup = { drawing = false } })
-    end
-  end)
-end
-
-local function apple_cancel_close()
-  apple_hide_generation = apple_hide_generation + 1
-end
+local apple_cancel_close, apple_schedule_close = util.hide_debounce(apple_item, 0.4)
 
 local function apple_row(name, props)
   local entry = sbar.add("item", name, props)
@@ -505,38 +417,13 @@ local function apple_row(name, props)
 end
 
 for i, action in ipairs(apple_actions) do
-  if i == 4 then
-    -- Separator above the destructive actions, macOS-menu style. A text
-    -- rule: background-only items collapse to zero width in popups.
-    -- Not tracked in apple_rows: the hover reset must not blank it.
-    sbar.add("item", "apple.menu.sep", {
-      position = "popup.apple",
-      padding_left = 10,
-      padding_right = 0,
-      icon = { drawing = false, width = 0 },
-      label = {
-        string = string.rep("─", 24),
-        font = {
-          family = "FantasqueSansM Nerd Font",
-          style = "Bold",
-          size = 8.0,
-        },
-        color = 0x66ffffff,
-      },
-      background = { drawing = false },
-    })
-  end
   local entry = apple_row("apple.menu" .. i, {
     position = "popup.apple",
     padding_left = 0,
     padding_right = 0,
     icon = {
       string = utf8.char(action[2]),
-      font = {
-        family = "FantasqueSansM Nerd Font",
-        style = "Bold",
-        size = 13.0,
-      },
+      font = util.font(13.0),
       color = colors.white,
       align = "center",
       width = 16,
@@ -545,11 +432,7 @@ for i, action in ipairs(apple_actions) do
     },
     label = {
       string = action[1],
-      font = {
-        family = "FantasqueSansM Nerd Font",
-        style = "Bold",
-        size = 12.0,
-      },
+      font = util.font(12.0),
       color = colors.white,
       padding_left = 2,
       padding_right = 14,

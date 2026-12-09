@@ -1,5 +1,6 @@
 local sbar = require("sketchybar")
 local layout = require("default")
+local util = require("util")
 
 local headphone_muted = utf8.char(0xf1850)
 local headphone_on = utf8.char(0xf184f)
@@ -12,21 +13,8 @@ local volume = sbar.add("item", "volume", {
 	position = "right",
 	padding_left = layout.right_spacing,
 	padding_right = layout.right_spacing,
-	icon = {
-		font = {
-			family = "FantasqueSansM Nerd Font",
-			style = "Bold",
-			size = 17.0,
-		},
-	},
-	label = {
-		drawing = false,
-		font = {
-			family = "FantasqueSansM Nerd Font",
-			style = "Bold",
-			size = 14.0,
-		},
-	},
+	icon = { font = util.font(17.0) },
+	label = { drawing = false },
 	background = { drawing = false },
 })
 
@@ -108,10 +96,6 @@ local function read_state()
 	apply()
 end
 
-local function shell_quote(value)
-	return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
-end
-
 local function read_pid()
 	local pid_file = io.open(state_path .. ".pid", "r")
 	if not pid_file then
@@ -127,19 +111,19 @@ local function ensure_watcher()
 		.. "/helpers/volume_watch.c"
 	os.execute(
 		"test "
-			.. shell_quote(helper_bin)
+			.. util.shell_quote(helper_bin)
 			.. " -nt "
-			.. shell_quote(source)
+			.. util.shell_quote(source)
 			.. " || clang -O2 -framework CoreAudio -framework CoreFoundation -o "
-			.. shell_quote(helper_bin)
+			.. util.shell_quote(helper_bin)
 			.. " "
-			.. shell_quote(source)
+			.. util.shell_quote(source)
 	)
 
 	-- Kill any stray helper from a previous config load. A pid-file check alone
 	-- can miss one that was spawned but has not written its pid yet.
-	os.execute("pkill -f " .. shell_quote(helper_bin) .. " 2>/dev/null")
-	sbar.exec("exec " .. shell_quote(helper_bin) .. " " .. shell_quote(state_path))
+	os.execute("pkill -f " .. util.shell_quote(helper_bin) .. " 2>/dev/null")
+	sbar.exec("exec " .. util.shell_quote(helper_bin) .. " " .. util.shell_quote(state_path))
 end
 
 -- Safety net: notifications cover every normal change. This also restarts a

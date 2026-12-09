@@ -1,5 +1,6 @@
 local sbar = require("sketchybar")
 local layout = require("default")
+local util = require("util")
 
 -- Now-playing readout. Pure Lua: a 2s routine poll asks media-control for
 -- the current track (jq picks the three fields the item needs) and redraws
@@ -13,12 +14,12 @@ local media = sbar.add("item", "media", {
 	padding_left = layout.right_spacing,
 	padding_right = layout.right_spacing,
 	icon = {
-		font = { family = "FantasqueSansM Nerd Font", style = "Bold", size = 15.0 },
+		font = util.font(15.0),
 		padding_left = 10,
 		padding_right = 2,
 	},
 	label = {
-		font = { family = "FantasqueSansM Nerd Font", style = "Bold", size = 13.0 },
+		font = util.font(13.0),
 		padding_left = 2,
 		padding_right = 10,
 		max_chars = 24,
@@ -26,29 +27,27 @@ local media = sbar.add("item", "media", {
 	background = { drawing = false },
 })
 
-local icons = {
-	play = utf8.char(0xf04b),
-	pause = utf8.char(0xf04c),
-}
+local icon_play = utf8.char(0xf04b)
+local icon_pause = utf8.char(0xf04c)
 
 -- One exec per refresh, ~40ms. Guarded so a slow answer can't stack calls.
 local in_flight = false
-local last_shown = false -- false = unknown yet, "" = hidden, else icon..text
+local cur_icon -- nil = unknown yet / hidden, else the glyph on screen
+local cur_text = ""
 
 local function show(icon, text)
-	local key = icon .. "\0" .. text
-	if key == last_shown then
+	if icon == cur_icon and text == cur_text then
 		return
 	end
-	last_shown = key
+	cur_icon, cur_text = icon, text
 	media:set({ drawing = true, icon = { string = icon }, label = { string = text } })
 end
 
 local function hide()
-	if last_shown == "" then
+	if cur_icon == nil then
 		return
 	end
-	last_shown = ""
+	cur_icon, cur_text = nil, ""
 	media:set({ drawing = false })
 end
 
@@ -61,18 +60,19 @@ local function refresh()
 		.. "/opt/homebrew/bin/jq -r '\"\\(.title // \"\")\\t\\(.artist // \"\")\\t\\(.playing // false)\"'"
 	sbar.exec(cmd, function(out)
 		in_flight = false
-		local fields = {}
-		for field in tostring(out or ""):gmatch("([^\t]*)\t?") do
-			fields[#fields + 1] = field
-		end
-		local title = fields[1] or ""
-		if title == "" then
+		out = tostring(out or "")
+		local tab1 = out:find("\t", 1, true)
+		if not tab1 or tab1 == 1 then
 			hide()
 			return
 		end
-		local artist = fields[2] or ""
+		local title = out:sub(1, tab1 - 1)
+		local rest = out:sub(tab1 + 1)
+		local tab2 = rest:find("\t", 1, true)
+		local artist = tab2 and rest:sub(1, tab2 - 1) or rest:match("^([^\n]*)") or ""
+		local playing = tab2 and rest:sub(tab2 + 1):find("true", 1, true) ~= nil
 		local text = artist ~= "" and (title .. " — " .. artist) or title
-		show(fields[3] == "true" and icons.pause or icons.play, text)
+		show(playing and icon_pause or icon_play, text)
 	end)
 end
 
@@ -81,12 +81,9 @@ media:subscribe({ "routine", "system_woke", "front_app_switched" }, refresh)
 media:subscribe("mouse.clicked", function(env)
 	-- Optimistic flip from what is on screen; the refresh below reconciles
 	-- if the command did not take.
-	if last_shown ~= "" and last_shown then
-		local icon, text = last_shown:match("^([^\0]*)\0(.*)$")
-		if icon and text then
-			last_shown = (icon == icons.pause and icons.play or icons.pause) .. "\0" .. text
-			media:set({ icon = { string = last_shown:match("^([^\0]*)") } })
-		end
+	if cur_icon then
+		cur_icon = cur_icon == icon_pause and icon_play or icon_pause
+		media:set({ icon = { string = cur_icon } })
 	end
 	local cmd = env.BUTTON == "right" and "next-track" or "toggle-play-pause"
 	sbar.exec("/opt/homebrew/bin/media-control " .. cmd, function()

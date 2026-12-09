@@ -1,5 +1,6 @@
 local sbar = require("sketchybar")
 local colors = require("colors")
+local util = require("util")
 
 -- Single spacing unit: each item gets this much margin per side, so adjacent
 -- widgets are always 2x apart. Icon/label padding is only for spacing inside a
@@ -14,22 +15,8 @@ local right_spacing = 10
 sbar.default({
   padding_left = spacing,
   padding_right = spacing,
-  icon = {
-    font = {
-      family = "FantasqueSansM Nerd Font",
-      style = "Bold",
-      size = 15.0,
-    },
-    color = colors.white,
-  },
-  label = {
-    font = {
-      family = "FantasqueSansM Nerd Font",
-      style = "Bold",
-      size = 15.0,
-    },
-    color = colors.white,
-  },
+  icon = { font = util.font(15.0), color = colors.white },
+  label = { font = util.font(15.0), color = colors.white },
   background = {
     corner_radius = 10,
     height = 30,

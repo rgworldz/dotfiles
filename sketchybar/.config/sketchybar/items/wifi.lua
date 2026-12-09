@@ -1,6 +1,7 @@
 local sbar = require("sketchybar")
 local colors = require("colors")
 local layout = require("default")
+local util = require("util")
 
 local connected_icon = utf8.char(0xf0928)
 local disconnected_icon = utf8.char(0xf092d)
@@ -17,41 +18,16 @@ local wifi = sbar.add("item", "wifi", {
 	-- an hour of drift on a missed event costs nothing.
 	update_freq = 1800,
 	background = { drawing = false },
-	icon = {
-		font = {
-			family = "FantasqueSansM Nerd Font",
-			style = "Bold",
-			size = 17.0,
-		},
-	},
-	label = {
-		drawing = false,
-		font = {
-			family = "FantasqueSansM Nerd Font",
-			style = "Bold",
-			size = 14.0,
-		},
-	},
-	popup = {
-		align = "center",
-		background = {
-			color = 0xee181825,
-			border_color = 0x30ffffff,
-			border_width = 1,
-			corner_radius = 8,
-		},
-	},
+	icon = { font = util.font(17.0) },
+	label = { drawing = false },
+	popup = { align = "center", background = util.popup_bg() },
 })
 
 local wifi_popup = sbar.add("item", "wifi.popup", {
 	position = "popup." .. wifi.name,
 	icon = { drawing = false },
 	label = {
-		font = {
-			family = "FantasqueSansM Nerd Font",
-			style = "Bold",
-			size = 12.0,
-		},
+		font = util.font(12.0),
 		color = colors.white,
 		padding_left = 10,
 		padding_right = 8,
@@ -68,11 +44,7 @@ local wifi_settings = sbar.add("item", "wifi.settings", {
 	padding_right = 0,
 	icon = {
 		string = utf8.char(0xf013),
-		font = {
-			family = "FantasqueSansM Nerd Font",
-			style = "Bold",
-			size = 11.0,
-		},
+		font = util.font(11.0),
 		color = colors.white,
 		align = "center",
 		width = 20,
@@ -81,27 +53,15 @@ local wifi_settings = sbar.add("item", "wifi.settings", {
 	},
 	label = {
 		string = "Network Settings…",
-		font = {
-			family = "FantasqueSansM Nerd Font",
-			style = "Bold",
-			size = 11.0,
-		},
+		font = util.font(11.0),
 		color = colors.white,
 		padding_right = 12,
 	},
 	background = { height = 20, corner_radius = 6, color = 0x00000000 },
 })
 
-local function trim(value)
-	return tostring(value or ""):match("^%s*(.-)%s*$") or ""
-end
-
-local function shell_quote(value)
-	return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
-end
-
 local function apply(ssid)
-	ssid = trim(ssid)
+	ssid = util.trim(ssid)
 	local connected = ssid ~= "" and not ssid:find("not associated", 1, true)
 	local icon = connected and connected_icon or disconnected_icon
 	-- The routine tick only exists as a fallback; skip the redraw when the
@@ -118,7 +78,7 @@ local function read_ssid(callback)
 	sbar.exec("ipconfig getsummary en0 2>/dev/null", function(output, code)
 		local ssid = ""
 		if code == 0 and type(output) == "string" then
-			ssid = trim(output:match(" SSID : ([^\n]*)"))
+			ssid = util.trim(output:match(" SSID : ([^\n]*)"))
 		end
 		if ssid ~= "" then
 			callback(ssid)
@@ -132,14 +92,14 @@ local function read_ssid(callback)
 				callback("")
 				return
 			end
-			callback(trim(result:match("Current Wi-Fi Network: ([^\n]*)")))
+			callback(util.trim(result:match("Current Wi-Fi Network: ([^\n]*)")))
 		end)
 	end)
 end
 
 local function update(env)
 	-- wifi_change has not included the SSID since macOS Sonoma.
-	local info = env and trim(env.INFO) or ""
+	local info = env and util.trim(env.INFO) or ""
 	if env and env.SENDER == "wifi_change" and info ~= "" then
 		apply(info)
 		return
@@ -155,21 +115,7 @@ wifi:subscribe({ "routine", "wifi_change", "system_woke" }, update)
 -- swift interpreter helper): the entry on the interface channel with
 -- RSSI closest to the interface's own RSSI. Hide uses the battery
 -- debounce pattern.
-local wifi_hide_generation = 0
-
-local function wifi_cancel_hide()
-	wifi_hide_generation = wifi_hide_generation + 1
-end
-
-local function wifi_schedule_hide()
-	wifi_hide_generation = wifi_hide_generation + 1
-	local generation = wifi_hide_generation
-	sbar.delay(0.5, function()
-		if generation == wifi_hide_generation then
-			wifi:set({ popup = { drawing = false } })
-		end
-	end)
-end
+local wifi_cancel_hide, wifi_schedule_hide = util.hide_debounce(wifi, 0.5)
 
 local function open_network_settings()
 	wifi:set({ popup = { drawing = false } })
@@ -185,12 +131,12 @@ local wifi_bin = "/tmp/sketchybar-wifi-scan"
 -- Location attribution), but channel/RSSI need no permission.
 local function ensure_wifi_bin()
 	os.execute(
-		"test " .. shell_quote(wifi_bin) .. " -nt " .. shell_quote(wifi_scan_source)
-			.. " || /usr/bin/swiftc -o " .. shell_quote(wifi_bin) .. " " .. shell_quote(wifi_scan_source) .. " 2>/dev/null"
+		"test " .. util.shell_quote(wifi_bin) .. " -nt " .. util.shell_quote(wifi_scan_source)
+			.. " || /usr/bin/swiftc -o " .. util.shell_quote(wifi_bin) .. " " .. util.shell_quote(wifi_scan_source) .. " 2>/dev/null"
 	)
 end
 ensure_wifi_bin()
-local wifi_bin_ok = io.open(wifi_bin, "r") ~= nil
+local wifi_bin_ok = util.file_size(wifi_bin) > 0
 
 -- Connected-network name cache: inference from a scan is good for an
 -- hour on the same channel, and lets hovers paint instantly while the
@@ -275,8 +221,8 @@ local function wifi_show_popup()
 
 	-- Fast exec: IP + power + binary cur line (~0.15s). Without the binary
 	-- (compile failed), fall back to the interpreter full scan in one go.
-	local fast_tail = wifi_bin_ok and (shell_quote(wifi_bin) .. " cur")
-		or ("/usr/bin/swift " .. shell_quote(wifi_scan_source))
+	local fast_tail = wifi_bin_ok and (util.shell_quote(wifi_bin) .. " cur")
+		or ("/usr/bin/swift " .. util.shell_quote(wifi_scan_source))
 	local script = "printf 'ip|%s\\n' \"$(ipconfig getifaddr en0 2>/dev/null)\"; "
 		.. "printf 'power|%s\\n' \"$(networksetup -getairportpower en0 2>/dev/null | awk '{print $NF}')\"; "
 		.. fast_tail .. " 2>/dev/null"
@@ -308,7 +254,7 @@ local function wifi_show_popup()
 		-- even if details were painted from an older channel.
 		if not wifi_scan_in_flight then
 			wifi_scan_in_flight = true
-			sbar.exec("/usr/bin/swift " .. shell_quote(wifi_scan_source) .. " 2>/dev/null", function(scan_out)
+			sbar.exec("/usr/bin/swift " .. util.shell_quote(wifi_scan_source) .. " 2>/dev/null", function(scan_out)
 				wifi_scan_in_flight = false
 				local _, _, scan_cur, scan_nets = parse_scan(scan_out)
 				local inferred = infer_name(scan_cur, scan_nets)
