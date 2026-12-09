@@ -590,11 +590,16 @@ function render(ctx: Context)
             return custom
         end
     end
-    if m.capsule and m.indicator ~= "pills" then
-        pills.radius = look.radius(6 * m.scale)
-        pills.fill = "foreground/0.06"
+    if m.indicator ~= "pills" then
+        -- Long rounded pill enclosing the whole workspace group, matching
+        -- the per-widget native pills elsewhere in the bar. (Not gated on
+        -- m.capsule: with a transparent native bar that flag is false.)
+        pills.radius = look.radius(m.across / 2)
+        pills.fill = "surface"
+        pills.border = "border"
+        pills.borderWidth = 0.5
         pills[if m.vertical then "w" else "h"] = m.across
-        pills.pad = 2
+        pills.pad = 4
     end
 
     local pad = pills.pad or 0
