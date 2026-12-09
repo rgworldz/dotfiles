@@ -22,6 +22,7 @@ Options:
 
 - `--date YYYY-MM-DD` — as-of date (default: today, UTC)
 - `--out PATH` — output PNG path (default: `./bitcoin-price-after-halvings.png` in the working directory)
+- `--caption-out PATH` — also write the Telegram caption below the photo (days after halving, current price, next halving) to PATH
 
 The script prints the text summary to stdout and writes the chart PNG. Present
 the text block to the user verbatim and reference the image path. When the

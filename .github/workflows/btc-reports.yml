@@ -74,7 +74,7 @@ jobs:
         if: ${{ inputs.halving }}
         run: |
           python3 agents/.agents/skills/halving-tracker/halving_tracker.py \
-            --out halving.png
+            --out halving.png --caption-out caption-halving.txt
 
       - name: Send each photo to Telegram (separate messages)
         env:
@@ -90,12 +90,14 @@ jobs:
           if not token:
               sys.exit("TELEGRAM_BOT_TOKEN secret is not set")
 
-          CAPTIONS = {"realized-prices.png": Path("caption-realized.txt")}
+          CAPTIONS = {"realized-prices.png": Path("caption-realized.txt"),
+                      "halving.png": Path("caption-halving.txt")}
 
           def send_photo(img: Path) -> None:
-              # Image only, except the realized chart which carries its
-              # Buy/DCA-zone caption text below the photo. Each report
-              # goes out as its own message.
+              # Image only, except the realized chart (Buy/DCA-zone text)
+              # and halving chart (days-after/current/next-halving info),
+              # which carry captions below the photo. Each report is its
+              # own message.
               boundary = "----gh" + uuid.uuid4().hex
               def field(name, value):
                   return (f"--{boundary}\r\nContent-Disposition: form-data; "

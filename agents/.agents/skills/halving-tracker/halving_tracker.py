@@ -17,6 +17,7 @@ Usage:
 
 import argparse
 import json
+import sys
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
@@ -238,6 +239,13 @@ def main():
         default="bitcoin-price-after-halvings.png",
         help="Output chart path (default: ./bitcoin-price-after-halvings.png)",
     )
+    parser.add_argument(
+        "--caption-out",
+        default=None,
+        metavar="PATH",
+        help="Also write a Telegram caption (days after halving, current price, "
+        "next halving) to PATH, for sending below the chart photo",
+    )
     args = parser.parse_args()
 
     asof = (
@@ -253,6 +261,16 @@ def main():
 
     lines, days_after, base_year, base_price = build_summary(by_date, asof)
     print("\n".join(lines))
+
+    if args.caption_out:
+        current = next((l for l in lines if l.startswith("Current:")), "")
+        nxt = next((l for l in lines if l.startswith("Next halving")), "")
+        caption = f"⛏️ {days_after} days after the {base_year} halving\n{current}"
+        if nxt:
+            caption += f"\n{nxt} 📅"
+        with open(args.caption_out, "w", encoding="utf-8") as fh:
+            fh.write(caption + "\n")
+        print(f"Caption saved to {args.caption_out}", file=sys.stderr)
 
     made = make_chart(by_date, asof, days_after, base_year, base_price, args.out)
     if made:
