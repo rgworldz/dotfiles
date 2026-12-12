@@ -132,13 +132,14 @@ local function cover(m, size: number, radius: number, action: string?)
         end, artwork }
 end
 
-local function control(name: string, action: string, options)
+local function control(name: string, action, options)
     options = options or {}
     local size = options.size or 14
     local box = options.box or 30
     local props = { w = box, h = box, radius = box / 2, align = "center",
         hover = "foreground/0.10",
-        onClick = function()
+        help = options.help,
+        onClick = if type(action) == "function" then action else function()
             omniwm.run(action)
         end }
     if options.primary then
@@ -149,6 +150,28 @@ local function control(name: string, action: string, options)
         else FOREGROUND
     props[#props + 1] = ui.symbol{ name = name, size = size, weight = "semibold", color = color }
     return ui.stack(props)
+end
+
+-- Audio visualizer on/off: button state tracked here for the icon; the
+-- strips themselves toggle via shell trigger (see av-bars toggle).
+local function visualizerOn(ctx): boolean
+    if ctx and ctx.data.vars and ctx.data.vars.av_enabled == "0" then
+        return false
+    end
+    local ok, stored = pcall(function()
+        return omniwm.store.get("avEnabled")
+    end)
+    return not (ok and stored == false)
+end
+
+local function toggleVisualizer(ctx)
+    local on = not visualizerOn(ctx)
+    pcall(function()
+        omniwm.store.set("avEnabled", on)
+    end)
+    local value = if on then "on" else "off"
+    omniwm.run("shell trigger audio-visualizer toggle-av " .. value)
+    omniwm.run("shell trigger audio-visualizer-left toggle-av " .. value)
 end
 
 local function subtitle(m)
@@ -223,6 +246,10 @@ local function expanded(ctx)
                 ui.text{ text = m.durationText, size = 10, color = SECONDARY } } }
     end
     local controls = { w = width, gap = 8, align = "center", ui.box{ grow = 1 } }
+    local avOn = visualizerOn(ctx)
+    controls[#controls + 1] = control("waveform", toggleVisualizer, { size = 14, box = 30,
+        active = avOn, muted = not avOn,
+        help = if avOn then "Audio visualizer on — tap to turn off" else "Audio visualizer off — tap to turn on" })
     if m.shuffle ~= nil then
         controls[#controls + 1] = control("shuffle", m.shuffleCommand,
             { size = 14, box = 30, muted = not m.shuffle, active = m.shuffle })
