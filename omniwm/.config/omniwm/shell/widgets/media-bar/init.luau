@@ -165,9 +165,10 @@ function popout(ctx)
             ui.column{ gap = 3, center = false, grow = 1,
                 look.text{ text = m.title, size = 15, weight = "semibold", maxWidth = look.width - 84 },
                 if subtitle and subtitle ~= "" then look.text{ text = subtitle, size = 12, color = "secondaryForeground", maxWidth = look.width - 84 } else nil } },
-        ui.row{ gap = 8, align = "center",
-            button("prev", "backward.fill", m.previous, 1.2, false),
-            button("play", m.playSymbol, m.toggle, 1.2, true),
-            button("next", "forward.fill", m.next, 1.2, false),
-            avButton } })
+        ui.stack{ w = look.width, align = "center",
+            ui.row{ gap = 8, align = "center",
+                button("prev", "backward.fill", m.previous, 1.2, false),
+                button("play", m.playSymbol, m.toggle, 1.2, true),
+                button("next", "forward.fill", m.next, 1.2, false),
+                avButton } } })
 end

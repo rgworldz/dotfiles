@@ -50,6 +50,9 @@ diff -u "$HOME/.config/omniwm/shell/default/widgets/volume/init.luau" \
   `omniwmctl shell set av_enabled 0` hides the strip.
 - Option named `active`, not `enabled` (reserved by OmniWM).
 
+## agents
+- Omarchy-pattern: `poll.py` collectors write JSON records to `~/.local/state/omniwm/agents/usage/` + publish `agents_state` var (processes, today tokens/prompts, codex limit %); add harness = register collector or drop a `sessions/skills/projects` dir in `~/` (auto-discovered). Toggles in widget settings (`active`, `track<Id>`; poller `--disable` too). Start via popout or `--loop`.
+
 ## Pending
 
 - `shell/duskline/` style folder is live-only (not tracked); deciding whether
