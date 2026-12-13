@@ -3,9 +3,6 @@
 
 function render(ctx: Context)
     local style = ctx.data.bar.style
-    if not style.hidesMenuBar then
-        return ui.box{ w = 0, h = 0 }
-    end
     local size = style.height - 4
     local icon = math.floor(size * 0.53)
     local foreground = style.solidBlack and "#FFFFFF" or "foreground"

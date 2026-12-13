@@ -1,4 +1,3 @@
--- Snapshot of live ~/.config/omniwm/shell/shell.luau (canonical). NOT symlinked: symlinked shell dirs caused the observer retry loop. Copy over live file to rebuild.
 return {
     profile = "duskline",
     profiles = {
@@ -336,7 +335,6 @@ return {
             leading = {
                 "bar-pad",
                 "apple-menu",
-                "omniwm",
                 "workspaces",
                 "scratchpads",
                 "audio-visualizer-left",
@@ -344,6 +342,7 @@ return {
             trailing = {
                 "audio-visualizer",
                 "caffeinated",
+                "omniwm",
                 "volume",
                 "wifi",
                 "battery-details",
@@ -377,6 +376,7 @@ return {
                     shift = 55,
                     gap = 3,
                     reverse = true,
+                    mountain = true,
                     sensitivity = 1.2,
                 },
                 ["audio-visualizer"] = {
@@ -386,16 +386,21 @@ return {
                     fillWidth = 344,
                     shift = -30,
                     gap = 3,
+                    mountain = true,
                     sensitivity = 1.2,
                 },
                 ["media-island"] = {
                     showFocusRibbon = false,
                     showIsland = true,
                 },
+                ["active-window"] = {
+                    maxWidth = 190.0,
+                    display = "icon_and_text",
+                },
             },
             workspaceBar = {
-                fullWidth = true,
-                height = 38,
+                fullWidth = false,
+                height = 32,
                 backgroundOpacity = 0.75,
                 transparentBackground = true,
                 solidBlackBackground = false,
@@ -403,6 +408,11 @@ return {
                 showItemBackgrounds = true,
                 showAccentHighlights = false,
                 hoverPreviewsEnabled = false,
+                position = "overlappingMenuBar",
+                windowLevel = "popup",
+                reserveLayoutSpace = false,
+                xOffset = 0,
+                yOffset = 25,
             },
             island = {
                 root = "media-island",
@@ -436,6 +446,9 @@ return {
                 "system-stats",
             },
             theme = "scene",
+            hiddenBar = {
+                enabled = false,
+            },
         },
         ["duskline-av"] = {
             center = {
@@ -445,12 +458,12 @@ return {
             leading = {
                 "bar-pad",
                 "apple-menu",
-                "omniwm",
                 "workspaces",
                 "scratchpads",
                             },
             trailing = {
                 "caffeinated",
+                "omniwm",
                 "volume",
                 "wifi",
                 "battery-details",
@@ -483,6 +496,7 @@ return {
                     fillWidth = 240,
                     gap = 3,
                     reverse = true,
+                    mountain = true,
                     sensitivity = 1.2,
                 },
                 ["audio-visualizer"] = {
@@ -491,17 +505,22 @@ return {
                     fill = true,
                     fillWidth = 240,
                     gap = 3,
+                    mountain = true,
                     sensitivity = 1.2,
                 },
                 ["media-island"] = {
                     showFocusRibbon = false,
                     showIsland = true,
                 },
+                ["active-window"] = {
+                    maxWidth = 190.0,
+                    display = "icon_and_text",
+                },
             },
             workspaceBar = {
                 position = "bottom",
                 fullWidth = true,
-                height = 38,
+                height = 32,
                 backgroundOpacity = 0.75,
                 transparentBackground = true,
                 solidBlackBackground = false,
@@ -542,6 +561,9 @@ return {
                 "system-stats",
             },
             theme = "scene",
+            hiddenBar = {
+                enabled = false,
+            },
         },
     },
 }
