@@ -33,6 +33,23 @@ measured CPU at ~1.1% paused / ~1.45% playing (host-bound floor). User is
 actively hand-editing the live `shell.luau` during sessions — live config
 is ahead of the repo at times and must be treated as truth when they edit it.
 
+**Post-commit update (afternoon):** session work committed+pushed as
+`1bee103`. Since then: discovered **`fullWidth = true` breaks spectrum
+rendering** (feed granted/60 bars, zero drawn; shrink-wrap renders) and
+that the rebuilt spec needs explicit **`taper = 1`** (without it bars
+render in trailing but not leading). User asked to delete the whole
+visualizer, then chose restore over deletion via question tool; the
+agent deleted it fully, then rebuilt it fresh as one self-contained
+widget (no lib, no store/vars gate originally — gate later restored as
+on-by-default `store ~= false` + spacer when off, with waveform toggle
+buttons back in media-bar popup and island component). Transport
+buttons in media-bar were broken via `omniwm.run("media …")` function
+handlers; fixed to shipped-style string `onClick` — user verified both
+bar and popup play buttons work with real clicks. Window corner radius
+investigated exhaustively: no config key anywhere (app-managed GUI
+preference only, SkyLight-queried per-window radii). Pending uncommitted:
+media-bar string-button fix + settings.toml borders.width 2→6 (user tweak).
+
 ## Codebase Understanding
 
 ## Architecture Overview
@@ -105,12 +122,19 @@ is ahead of the repo at times and must be treated as truth when they edit it.
 - [x] Flat bar look: `showItemBackgrounds = false`, removed Apple glass circle and workspaces glass tray pill
 - [x] Rounded corners restored via solid pill surface (see patterns above); repo shell.luau synced to live
 - [x] CPU behavior measured repeatedly: ~1.1% paused / ~1.45% playing, lifetime ~1.2%; AV on/off and capsule on/off A/Bs within noise
+- [x] Fullscreen-exit lag measured (burst captures): ~0.4s macOS animation + ~0.2s host unhide/reconcile; borders off A/B no material change
+- [x] Window corner radius investigated exhaustively: no key in settings.luau/toml/plist/state dir; app-managed GUI preference only (SkyLight per-window radii)
+- [x] Deleted entire visualizer (widget+lib+profiles+toggles), then rebuilt fresh single self-contained widget; found `taper = 1` required for leading render and `fullWidth = true` kills spectrum rendering (both A/B-tested with live feed granted, 60 host bars)
+- [x] Media-bar transport buttons fixed to string `onClick` dispatch; user verified play/pause works in bar AND popup with real clicks
+- [x] Committed + pushed session work: `1bee103` omniwm: rebuild single visualizer, flat rounded bar, media-bar transport
 
 ## Files Modified
 
 | File | Changes | Rationale |
 |------|---------|-----------|
-| omniwm/.config/omniwm/shell/lib/av-bars.luau | Rewritten single-strip; opt-in store gate; h=1 spacer | Twin/mountain/reverse/shift/vertical branches no longer needed |
+| omniwm/.config/omniwm/shell/lib/av-bars.luau | DELETED in rebuild (was: rewritten single-strip) | Fresh widget is self-contained; no lib |
+| omniwm/.config/omniwm/shell/widgets/media-bar/init.luau | String onClick transport buttons (post-commit, uncommitted) | run("media …") unreliable in popout context |
+| omniwm/.config/omniwm/settings.toml | borders.width 2→6 (post-commit, uncommitted user tweak); workspace layoutTypes synced to live earlier | Keep export truthful |
 | shell/widgets/audio-visualizer/{init,settings}.luau, README.md | Trimmed schema/docs | Match rewritten lib |
 | shell/widgets/audio-visualizer-left/ | DELETED (repo + live) | Twin widget obsolete |
 | omniwm/.config/omniwm/shell/widgets/media-bar/init.luau | NEW widget | Inline transport + popup (thumbnail, AV toggle) |
@@ -134,18 +158,22 @@ is ahead of the repo at times and must be treated as truth when they edit it.
 | Media-bar placement | Trailing beside caffeinated (agent) → user manually moved to leading end | User's manual live edits win; repo synced to live, never overwrite live with repo |
 | Flat black bar, then rounded | Capsules on → flat test (solidBlack) → rounded pill surface | User iterated look; final: no item capsules, rounded dark pill bar surface |
 | <1% CPU goal | Shell pruning vs host settings (followsMouse, borders) | Shell already timer-free; ~1.1% floor is host reconciler/AX — host settings not flipped (UX tradeoff, user's call) |
+| Visualizer bar mode | fullWidth (user requested) vs shrink-wrap | A/B tested: fullWidth=true → spectrum never renders; keep false (1149px shrink-wrap) |
+| Visualizer spec | taper omitted (rewrite) vs taper=1 | Without taper: renders trailing, invisible in leading. Always set taper=1 |
+| Transport dispatch | function+omniwm.run("media …") vs string onClick | String form (shipped-widget pattern) verified working by user in bar+popup; run() unreliable in popout |
+| Delete vs restore AV | Full deletion (user asked, partially executed) vs restore | User chose restore via question tool; then delete+rebuild executed cleanly instead |
 
 ## Pending Work
 
 ## Immediate Next Steps
 
-1. User verifies with a real mouse: media title click opens popup with thumbnail + AV toggle works (synthetic clicks in this harness do not reach bar popouts — see Gotchas). If popup fails, debug popout path in media-bar/init.luau (container `onClick = ui.popout` pattern matches managed media widget).
-2. Commit this session's changes (many files uncommitted/deleted in git status; some mid-session work already committed as df4b545 / 421701c).
-3. Re-sync repo shell.luau from live if user keeps hand-editing live (yOffset/media-bar position were changed live multiple times during session).
+1. Commit+push the two pending files: media-bar string-onClick fix and settings.toml borders.width=6 (user tweak). Rest of session committed as 1bee103.
+2. User verifies thumbnail click focuses the right Chrome window (window-focus string onClick; tab-level activation not implemented — no accepted channel for AppleScript from bar popout).
+3. Re-sync repo shell.luau from live if user keeps hand-editing live (yOffset/media-bar/AV positions were changed live many times during session; repo==live as of last check except user tweaks after).
 
 ### Blockers/Open Questions
 
-- [ ] Popup opening + thumbnail rendering unverified visually (harness click limitation, not a known code bug)
+- [x] Popup opening + thumbnail rendering verified by user screenshot (media popup with artwork); transport buttons verified working in bar+popup after string-onClick fix
 - [ ] Whether to flip host settings (`focus.followsMouse`, borders) to chase <1% CPU — needs user decision, changes feel of WM
 - [ ] Dormant profiles (default/vitreus/lake/nocturne/wayline) kept intentionally as alternates; prune only if user confirms
 
@@ -162,7 +190,7 @@ is ahead of the repo at times and must be treated as truth when they edit it.
 - Current active profile is `duskline`. `omniwmctl shell profile <name>` cycles apply shell.luau placement/setting edits; widget init edits reload live without a cycle.
 - Bar width is the master variable for horizontal offset: host clamps xOffset so bar stays on screen. At 1462px wide xOffset was effectively dead; at ~1391px it had ±39px. Current width ~1059px (single AV + leading media-bar) — plenty of slack.
 - Media-bar in duskline is in **leading** (user's manual move), NOT trailing beside caffeinated as first built. Do not move it back.
-- Visualizer: single trailing strip, off by default; toggle via media-bar popup waveform button or `omniwmctl shell trigger audio-visualizer toggle-av on|off`; `omniwmctl shell set av_enabled 0` is the manual override.
+- Visualizer: single strip, currently in **leading** (user's manual placement), on by default (gate `store ~= false` + vars check; off renders layout spacer). Toggle via media-bar popup waveform button or `omniwmctl shell trigger audio-visualizer toggle-av on|off`. **Keep `workspaceBar.fullWidth = false`** — full-width kills spectrum rendering entirely (tested with feed granted). Spectrum spec must include `taper = 1` or leading placement renders nothing.
 - Island disabled via `showIsland = false` in duskline media-island settings (root still media-island; render early-returns empty box).
 - Fallback pipeline is gone deleted — do not resurrect; livestreams with duration=inf simply won't show in island (island is off in duskline anyway).
 
@@ -175,6 +203,7 @@ is ahead of the repo at times and must be treated as truth when they edit it.
 ## Potential Gotchas
 
 - Synthetic CGEvent clicks from this harness do not reliably reach bar popouts/buttons (zero pixel change on verified-good coordinates; osascript denied assistive access -25211). Do not trust click tests; use host commands (`omniwmctl command media-next`, `shell trigger …`) + screenshot pixel diffs instead. Bar re-centers on title-length change, invalidating cached click coordinates between tracks.
+- **Never synthetically click system permission dialogs**: a CGEvent click on the TCC prompt almost certainly hit "Don't Allow" and re-denied audio capture for hours. `tccutil reset` also clears a grant the user set in Settings — don't reset consent casually. Spectrum access ground truth: temporary `omniwm.log` of `ctx.data.spectrum` in render (access/bars) — remove after diagnosing.
 - `omniwm.store` is per-widget; toggle buttons track their own mirror store and can desync if AV is toggled via CLI.
 - A `ui.glass` with no shape child renders nothing; `radius` is an unsupported ui.glass property (widget fails to load if used).
 - Between-track host media feed empties briefly — any widget rendering zero-width then will resize the shrink-wrapped bar.

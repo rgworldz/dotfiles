@@ -28,12 +28,12 @@ local function model(ctx)
 end
 
 local function button(key, name, action, size, primary)
-    local box = if primary then 24 else 22
+    local box = if primary then 30 else 26
+    -- String onClick (host-dispatched, as shipped widgets use): function
+    -- handlers calling omniwm.run("media …") are unreliable in popouts.
     return ui.stack{ key = key, w = box * size, h = box * size, radius = box * size / 2, align = "center",
         hover = "foreground/0.10",
-        onClick = function()
-            omniwm.run(action)
-        end,
+        onClick = action,
         ui.symbol{ key = key .. "-glyph", name = name, size = 13 * size, color = "foreground" } }
 end
 
