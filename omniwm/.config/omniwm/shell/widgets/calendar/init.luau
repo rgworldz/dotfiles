@@ -1,7 +1,8 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
-interval = 60
+-- No `interval`: not placed in any bar profile (lake island component only);
+-- host pushes calendar data changes, so no periodic tick needed.
 
 local look = require("../lib/look")
 local calendar = require("../lib/calendar")

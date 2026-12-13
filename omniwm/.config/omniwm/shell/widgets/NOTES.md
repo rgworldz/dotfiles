@@ -34,16 +34,20 @@ diff -u "$HOME/.config/omniwm/shell/default/widgets/volume/init.luau" \
 
 ## audio-visualizer (`lib/av-bars.luau`, see its README)
 
-- Spectrum shapes render in leading/trailing and in bottom-bar `center`;
-  top-bar `center` is clipped to the island-pill zone and covered by the pill.
-- Host dedupes bar widgets by name → left strip needs `audio-visualizer-left`.
+- Single strip (`audio-visualizer`): trailing at top, `center` in
+  bottom-bar profiles. The mirrored left twin was pruned 2026-12-13.
+- Spectrum shapes do NOT render when `workspaceBar.fullWidth = true`
+  (tested 2026-12-13: feed granted with 60 host bars, zero drawn) —
+  keep `fullWidth = false` for a working visualizer.
+- Spectrum spec needs explicit `taper = 1`: without it the strip renders
+  in `trailing` but not `leading` (tested 2026-12-13).
 - Spread bars to `fillWidth / bars` with row `gap = 0` in fill mode, or the
-  row overflows its box into the next widget. `taper` is a per-bar level
-  multiplier (`0` = invisible, `1` = full).
-- Toggle: island button sends absolute `shell trigger … toggle-av on|off`;
-  each widget flips its own store flag. Component-context `run()` rejects
-  shell strings; stores are per-widget. Manual override that still works:
-  `omniwmctl shell set av_enabled 0` hides both strips.
+  row overflows its box into the next widget.
+- Toggle: island/media-bar buttons send absolute
+  `shell trigger audio-visualizer toggle-av on|off`; the widget flips its
+  store flag (off by default). Component-context `run()` rejects shell
+  strings; stores are per-widget. Manual override that still works:
+  `omniwmctl shell set av_enabled 0` hides the strip.
 - Option named `active`, not `enabled` (reserved by OmniWM).
 
 ## Pending

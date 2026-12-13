@@ -16,51 +16,10 @@ local function clock(seconds: number): string
     return string.format("%d:%02d", minutes, rest)
 end
 
-local function fallback(ctx)
-    -- Published as shell vars by omniwm-media-fallback.sh (launchd, 30s)
-    -- when the host media feed is empty (adapter stops on livestream
-    -- duration=inf metadata). Luau sandbox has no io/os.getenv, hence vars.
-    local vars = ctx.data.vars or {}
-    local title = vars.media_fb_title
-    if not title or title == "" then
-        return nil
-    end
-    if os.time() - (tonumber(vars.media_fb_ts or "0") or 0) > 300 then
-        return nil
-    end
-    return {
-        title = title,
-        artist = vars.media_fb_artist or "",
-        app = vars.media_fb_app or "",
-        bundle = vars.media_fb_bundle or "",
-        playing = vars.media_fb_playing or "0",
-        live = vars.media_fb_live or "0",
-    }
-end
-
 local function model(ctx, compact: boolean?)
     local playing = ctx.data.media
-    local fb = nil
     if not playing or playing.title == "" then
-        fb = fallback(ctx)
-        if not fb then
-            return nil
-        end
-        playing = {
-            title = fb.title,
-            artist = fb.artist or "",
-            album = "",
-            app = fb.app or "",
-            bundle = fb.bundle or "",
-            artwork = nil,
-            playing = fb.playing == "1",
-            shuffle = nil,
-            repeatMode = nil,
-            duration = nil,
-            elapsed = nil,
-            rate = 1,
-            sampledAt = ctx.data.seconds,
-        }
+        return nil
     end
     local repeatMode = playing.repeatMode
     local m = {
@@ -90,7 +49,7 @@ local function model(ctx, compact: boolean?)
     -- Livestreams report duration=inf (and often no isPlaying/elapsed).
     -- Treat non-finite duration as live: no slider/seek, show a LIVE row.
     local finiteDuration = duration and duration > 0 and duration ~= math.huge and duration == duration
-    m.isLive = duration == math.huge or (fb ~= nil and fb.live == "1")
+    m.isLive = duration == math.huge
     local position = playing.elapsed or 0
     if playing.playing and finiteDuration then
         position += math.max(0, ctx.data.seconds - playing.sampledAt) * playing.rate
@@ -153,7 +112,7 @@ local function control(name: string, action, options)
 end
 
 -- Audio visualizer on/off: button state tracked here for the icon; the
--- strips themselves toggle via shell trigger (see av-bars toggle).
+-- strip toggles via absolute shell trigger.
 local function visualizerOn(ctx): boolean
     if ctx and ctx.data.vars and ctx.data.vars.av_enabled == "0" then
         return false
@@ -169,9 +128,7 @@ local function toggleVisualizer(ctx)
     pcall(function()
         omniwm.store.set("avEnabled", on)
     end)
-    local value = if on then "on" else "off"
-    omniwm.run("shell trigger audio-visualizer toggle-av " .. value)
-    omniwm.run("shell trigger audio-visualizer-left toggle-av " .. value)
+    omniwm.run("shell trigger audio-visualizer toggle-av " .. (if on then "on" else "off"))
 end
 
 local function subtitle(m)

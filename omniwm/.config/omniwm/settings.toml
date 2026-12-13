@@ -264,6 +264,7 @@ yOffset = 8.0
 [workspaceBar.iconOverrides]
 
 [[appRules]]
+assignToWorkspace = "2"
 bundleId = "com.google.Chrome"
 id = "486CEFA6-69AA-4A3C-AF27-BCD38F4F138B"
 minHeight = 375.0
@@ -1140,7 +1141,7 @@ id = "toggleSystemStats"
 
 [[workspaces]]
 id = "AD36F001-C57E-41A5-AC1D-DF5249D007F0"
-layoutType = "default"
+layoutType = "dwindle"
 name = "1"
 
 [workspaces.monitorAssignment]
@@ -1148,7 +1149,7 @@ type = "main"
 
 [[workspaces]]
 id = "454CECD4-5E9D-4ED1-95D7-979D48817F5F"
-layoutType = "default"
+layoutType = "dwindle"
 name = "2"
 
 [workspaces.monitorAssignment]
@@ -1156,7 +1157,7 @@ type = "main"
 
 [[workspaces]]
 id = "BEB842B5-E894-4791-9FD1-397C3CDD3538"
-layoutType = "default"
+layoutType = "niri"
 name = "3"
 
 [workspaces.monitorAssignment]
@@ -1164,7 +1165,7 @@ type = "main"
 
 [[workspaces]]
 id = "248AA883-2261-4D45-943C-79C0E46A232B"
-layoutType = "default"
+layoutType = "dwindle"
 name = "4"
 
 [workspaces.monitorAssignment]

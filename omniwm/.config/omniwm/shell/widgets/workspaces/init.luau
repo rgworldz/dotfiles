@@ -591,12 +591,8 @@ function render(ctx: Context)
         end
     end
     if m.indicator ~= "pills" then
-        -- Long rounded pill outline around the whole workspace group, with
-        -- a frosted glass material instead of a flat fill.
-        pills.radius = look.radius(m.across / 2)
-        pills.material = "glass"
-        pills.border = "border"
-        pills.borderWidth = 0.5
+        -- No pill tray around the workspace group (flat bar look): dots
+        -- sit directly on the bar surface. Keep size/pad for layout.
         pills[if m.vertical then "w" else "h"] = m.across
         pills.pad = 4
     end

@@ -1,0 +1,173 @@
+-- SPDX-License-Identifier: GPL-2.0-only
+-- Bar transport controls (previous / play-pause / next + title), placed in
+-- trailing beside caffeinated. The managed `media` widget shows only a
+-- glyph + title; this fork adds inline buttons. No media -> zero width.
+-- Self-contained (no default/lib/media require: resolver rejects paths
+-- escaping widgets/).
+
+local look = require("../lib/look")
+
+local function model(ctx)
+    local playing = ctx.data.media
+    if not playing or playing.title == "" then
+        return nil
+    end
+    return {
+        title = playing.title,
+        artist = playing.artist,
+        album = playing.album,
+        artwork = playing.artwork,
+        bundle = playing.bundle,
+        playing = playing.playing,
+        playSymbol = if playing.playing then "pause.fill" else "play.fill",
+        toggle = "media toggle",
+        previous = "media previous",
+        next = "media next",
+        open = "media open",
+    }
+end
+
+local function button(key, name, action, size, primary)
+    local box = if primary then 24 else 22
+    return ui.stack{ key = key, w = box * size, h = box * size, radius = box * size / 2, align = "center",
+        hover = "foreground/0.10",
+        onClick = function()
+            omniwm.run(action)
+        end,
+        ui.symbol{ key = key .. "-glyph", name = name, size = 13 * size, color = "foreground" } }
+end
+
+local function barRender(ctx, m)
+    local scale = look.scale(ctx)
+    if ctx.data.bar.style.vertical then
+        return ui.column{ gap = 2,
+            button("prev", "backward.fill", m.previous, scale, false),
+            button("play", m.playSymbol, m.toggle, scale, true),
+            button("next", "forward.fill", m.next, scale, false) }
+    end
+    -- Container opens the popout (title area); transport buttons handle
+    -- their own clicks (deepest hit wins, as in the managed media widget).
+    -- Fixed-width title slot: the bar shrink-wraps, so a variable-width
+    -- title would resize/re-center the whole bar on every track change.
+    local title = ui.stack{ key = "title", w = 104 * scale, align = "leading", help = m.title,
+        look.text{ key = "title-text", text = m.title, size = 13 * scale, maxWidth = 100 * scale } }
+    return look.bar(ctx, { onClick = ui.popout, help = m.title, gap = scale,
+        button("prev", "backward.fill", m.previous, scale, false),
+        button("play", m.playSymbol, m.toggle, scale, true),
+        button("next", "forward.fill", m.next, scale, false),
+        title })
+end
+
+function render(ctx)
+    local m = model(ctx)
+    if m then
+        ctx.state.lastModel = m
+        ctx.state.lastSeen = ctx.data.seconds or os.time()
+        return barRender(ctx, m)
+    end
+    -- Between tracks the host feed is briefly empty; collapsing to zero
+    -- width would shrink/re-center the whole shrink-wrapped bar (visible
+    -- refresh). Keep showing the last track for a short grace period.
+    local stale = ctx.state.lastModel
+    local now = ctx.data.seconds or os.time()
+    if stale and now - (ctx.state.lastSeen or 0) <= 3 then
+        return barRender(ctx, stale)
+    end
+    ctx.state.lastModel = nil
+    return ui.box{ w = 0, h = 0 }
+end
+
+-- Visualizer toggle: mirror store here, flip the strip via absolute
+-- shell trigger (on by default; see audio-visualizer gate).
+local function visualizerOn(ctx): boolean
+    if ctx and ctx.data.vars and ctx.data.vars.av_enabled == "0" then
+        return false
+    end
+    local ok, stored = pcall(function()
+        return omniwm.store.get("avEnabled")
+    end)
+    return not (ok and stored == false)
+end
+
+local function toggleVisualizer(ctx)
+    local on = not visualizerOn(ctx)
+    pcall(function()
+        omniwm.store.set("avEnabled", on)
+    end)
+    omniwm.run("shell trigger audio-visualizer toggle-av " .. (if on then "on" else "off"))
+end
+
+-- Clicking the thumbnail focuses the media app's window (scoring by
+-- focused state + title match). Tab-level activation inside the browser
+-- window isn't reachable: bar-popout omniwm.run() rejects shell strings.
+
+local function coreTitle(title)
+    local t = (title or ""):gsub("^%(%d+%)%s*", "")
+    t = t:gsub("%s*%-%s*YouTube Music$", ""):gsub("%s*%-%s*YouTube$", "")
+    return t
+end
+
+local function findMediaWindow(ctx, m)
+    local best, bestScore = nil, -1
+    for _, ws in ipairs(ctx.data.bar.workspaces or {}) do
+        for _, item in ipairs(ws.windows or {}) do
+            if item.bundle == m.bundle then
+                for _, win in ipairs(item.windows or {}) do
+                    local score = if win.focused then 2 else 0
+                    local wt = (win.title or ""):gsub("^%(%d+%)%s*", "")
+                    local core = coreTitle(m.title)
+                    if core ~= "" and wt ~= "" and (wt == core or wt:find(core, 1, true) or core:find(wt, 1, true)) then
+                        score = score + 4
+                    end
+                    if score > bestScore then
+                        best, bestScore = win, score
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
+function popout(ctx)
+    local m = model(ctx)
+    if not m then
+        return look.panel(ctx, { w = look.width + 28,
+            look.heading(omniwm.l10n("Media")),
+            look.text{ text = omniwm.l10n("Nothing is playing"), size = 13, color = "secondaryForeground" } })
+    end
+    local subtitle = if m.artist and m.artist ~= "" then m.artist else m.album
+    local coverArt = if m.artwork then ui.image{ image = m.artwork, w = 72, h = 72, radius = 12 }
+        else ui.stack{ w = 72, h = 72, radius = 12, fill = "foreground/0.08", align = "center",
+            ui.icon{ app = m.bundle, w = 40, h = 40, placeholder = "music.note" } }
+    -- Bare string onClick (host-dispatched, as shipped widgets use for
+    -- `window focus …`): omniwm.run() in this context rejects both bare
+    -- and omniwmctl-prefixed window-focus forms and fails the widget.
+    local target = findMediaWindow(ctx, m)
+    local coverClick = if target then "window focus " .. target.id else "media open"
+    local cover = ui.stack{ key = "cover", w = 72, h = 72, radius = 12, hover = "foreground/0.10",
+        help = omniwm.l10n("Open media app"),
+        onClick = coverClick,
+        coverArt }
+    local avOn = visualizerOn(ctx)
+    local avButton = ui.stack{ w = 36, h = 36, radius = 18, align = "center",
+        fill = if avOn then "foreground/0.12" else nil, hover = "foreground/0.10",
+        help = if avOn then "Audio visualizer on — tap to turn off" else "Audio visualizer off — tap to turn on",
+        onClick = function()
+            toggleVisualizer(ctx)
+        end,
+        ui.symbol{ name = "waveform", size = 15,
+            color = if avOn then "accent" else "secondaryForeground" } }
+    return look.panel(ctx, { w = look.width + 28,
+        look.heading(omniwm.l10n("Media")),
+        ui.row{ gap = 12, align = "center",
+            cover,
+            ui.column{ gap = 3, center = false, grow = 1,
+                look.text{ text = m.title, size = 15, weight = "semibold", maxWidth = look.width - 84 },
+                if subtitle and subtitle ~= "" then look.text{ text = subtitle, size = 12, color = "secondaryForeground", maxWidth = look.width - 84 } else nil } },
+        ui.row{ gap = 8, align = "center",
+            button("prev", "backward.fill", m.previous, 1.2, false),
+            button("play", m.playSymbol, m.toggle, 1.2, true),
+            button("next", "forward.fill", m.next, 1.2, false),
+            avButton } })
+end

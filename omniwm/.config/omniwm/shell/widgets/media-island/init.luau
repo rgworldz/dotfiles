@@ -27,6 +27,7 @@ end
 local function collapse(ctx)
     cancel(ctx.state)
     ctx.state.view = nil
+    ctx.state.hoverExpanded = nil
 end
 
 local function focusRibbonEnabled(ctx): boolean
@@ -60,16 +61,20 @@ end
 
 local function hover(ctx, event)
     local state = ctx.state
-    if state.view == "media" then
-        return
-    end
     if event.phase == "began" then
         state.hovered = true
-        cancel(state)
+        if state.view == "ribbon" then
+            cancel(state)
+        elseif state.view == nil then
+            state.view = "media"
+            state.hoverExpanded = true
+        end
     elseif event.phase == "ended" then
         state.hovered = false
         if state.view == "ribbon" then
             expand(ctx)
+        elseif state.view == "media" and state.hoverExpanded then
+            collapse(ctx)
         end
     end
 end
@@ -85,6 +90,7 @@ end
 local function toggleMedia(ctx)
     cancel(ctx.state)
     ctx.state.hovered = false
+    ctx.state.hoverExpanded = false
     ctx.state.view = if ctx.state.view == "media" then nil else "media"
 end
 
