@@ -5,6 +5,29 @@ local look
 look = require("./skin")({
     capsules = true,
     hover = "foreground/0",
+    -- 24 h clock in the bar: macOS supplies "3:42 PM" (with a narrow no-break
+    -- space before the meridian). Strip it and reserve the width of a 24 h
+    -- string so the shrink-wrapped bar never re-centres.
+    clockBar = function(ctx, m)
+        local vertical = ctx.select("bar", "style", "vertical")
+        local scale = look.scale(ctx)
+        local time = string.gsub(m.time, "\u{202F}", " ")
+        local props = { gap = if vertical then 0 else 8 * scale }
+        if m.showIcon then
+            props[#props + 1] = look.barGlyph(ctx, { name = "calendar" })
+        end
+        if vertical then
+            props[#props + 1] = look.text{ text = m.hour, size = 11 * scale, weight = "medium" }
+            props[#props + 1] = look.text{ text = m.minute, size = 11 * scale }
+        else
+            if m.showDate then
+                props[#props + 1] = look.text{ text = m.date, size = 13 * scale, color = "secondaryForeground" }
+            end
+            props[#props + 1] = look.text{ text = (string.gsub(time, "%s*%a+$", "")), size = 13 * scale,
+                weight = "medium", reserve = "00:00" }
+        end
+        return look.bar(ctx, props)
+    end,
     commandPalettePanel = function(_, props)
         props.radius = 28
         props.material = "glass"

@@ -75,7 +75,7 @@ function popout(ctx)
         w = look.width,
         gap = 10,
         center = false,
-        look.heading(omniwm.l10n("Audio Visualizer")),
+        look.heading("Audio Visualizer"),
         look.group{
             w = look.width,
             ui.row{ w = look.width - 24, gap = 8,
@@ -93,7 +93,7 @@ function popout(ctx)
         },
         if access == "denied" then look.group{
             w = look.width,
-            look.text{ text = omniwm.l10n("Allow System Audio Recording for OmniWM in System Settings > Privacy & Security to feed the visualizer."), size = 12, color = "secondaryForeground" },
+            look.text{ text = "Allow System Audio Recording for OmniWM in System Settings > Privacy & Security to feed the visualizer.", size = 12, color = "secondaryForeground" },
         } else nil,
     }
     return look.panel(ctx, { w = look.width + 28, ui.column(rows) })

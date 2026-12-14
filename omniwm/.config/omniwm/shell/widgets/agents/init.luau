@@ -216,7 +216,7 @@ function popout(ctx)
     local m = parse(ctx)
     local width = look.width
     local rows = { w = width, gap = 10, center = false,
-        look.heading(omniwm.l10n("Agents")) }
+        look.heading("Agents") }
     if not m then
         rows[#rows + 1] = look.group{ w = width,
             look.text{ text = "Tracker not running — no harness data. "

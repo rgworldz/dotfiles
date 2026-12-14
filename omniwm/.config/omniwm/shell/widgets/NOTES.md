@@ -17,6 +17,24 @@ diff -u "$HOME/.config/omniwm/shell/default/lib/look.luau" \
         "$HOME/.config/omniwm/shell/lib/look.luau"
 ```
 
+## 0.9.5 API changes (2026-12-14)
+
+- `omniwm.l10n` was **removed** (it is not in `omniwm.d.luau`); managed
+  widgets use plain strings now. Every local override does the same; format
+  args use `string.format`. Symptom of a missed call: widget `state: failed`
+  with `attempt to call a nil value` at the first `l10n` line.
+- Override `clock` was dropped (no local change; default gains meridiem +
+  fixed reserve). `apple-menu` is kept: the managed default renders a
+  zero-width box unless `bar.style.hidesMenuBar` is true, which is false for
+  inset / not-full-width bars even when the macOS menu bar is auto-hidden, so
+  the local copy always draws the Apple logo.
+- `workspaces` was rebased onto the 0.9.5 managed file (column groups, tight
+  fallback, measured labels, marker rect) with the jelly trail re-applied;
+  `showColumnGroups` added to its `settings.luau`.
+- The live-only `duskline/` style was ported the same way (`duskline/lib/look.luau`).
+  It now diffs against 0.9.5 Wayline only by its intentional 24h clock
+  (no meridiem, `reserve = "00:00"`) and `hover = "foreground/0"`.
+
 ## workspaces / volume forks
 
 - Both fork managed widgets; diff against upstream after updates:
@@ -49,9 +67,6 @@ diff -u "$HOME/.config/omniwm/shell/default/widgets/volume/init.luau" \
   strings; stores are per-widget. Manual override that still works:
   `omniwmctl shell set av_enabled 0` hides the strip.
 - Option named `active`, not `enabled` (reserved by OmniWM).
-
-## agents
-- Omarchy-pattern: `poll.py` collectors write JSON records to `~/.local/state/omniwm/agents/usage/` + publish `agents_state` var (processes, today tokens/prompts, codex limit %); add harness = register collector or drop a `sessions/skills/projects` dir in `~/` (auto-discovered). Toggles in widget settings (`active`, `track<Id>`; poller `--disable` too). Start via popout or `--loop`.
 
 ## Pending
 

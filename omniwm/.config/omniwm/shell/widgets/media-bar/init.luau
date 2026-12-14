@@ -28,7 +28,7 @@ local function model(ctx)
 end
 
 local function button(key, name, action, size, primary)
-    local box = if primary then 30 else 26
+    local box = if primary then 24 else 20
     -- String onClick (host-dispatched, as shipped widgets use): function
     -- handlers calling omniwm.run("media …") are unreliable in popouts.
     return ui.stack{ key = key, w = box * size, h = box * size, radius = box * size / 2, align = "center",
@@ -133,8 +133,8 @@ function popout(ctx)
     local m = model(ctx)
     if not m then
         return look.panel(ctx, { w = look.width + 28,
-            look.heading(omniwm.l10n("Media")),
-            look.text{ text = omniwm.l10n("Nothing is playing"), size = 13, color = "secondaryForeground" } })
+            look.heading("Media"),
+            look.text{ text = "Nothing is playing", size = 13, color = "secondaryForeground" } })
     end
     local subtitle = if m.artist and m.artist ~= "" then m.artist else m.album
     local coverArt = if m.artwork then ui.image{ image = m.artwork, w = 72, h = 72, radius = 12 }
@@ -146,7 +146,7 @@ function popout(ctx)
     local target = findMediaWindow(ctx, m)
     local coverClick = if target then "window focus " .. target.id else "media open"
     local cover = ui.stack{ key = "cover", w = 72, h = 72, radius = 12, hover = "foreground/0.10",
-        help = omniwm.l10n("Open media app"),
+        help = "Open media app",
         onClick = coverClick,
         coverArt }
     local avOn = visualizerOn(ctx)
@@ -159,7 +159,7 @@ function popout(ctx)
         ui.symbol{ name = "waveform", size = 15,
             color = if avOn then "accent" else "secondaryForeground" } }
     return look.panel(ctx, { w = look.width + 28,
-        look.heading(omniwm.l10n("Media")),
+        look.heading("Media"),
         ui.row{ gap = 12, align = "center",
             cover,
             ui.column{ gap = 3, center = false, grow = 1,

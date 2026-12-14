@@ -86,7 +86,7 @@ local function cover(m, size: number, radius: number, action: string?)
         return artwork
     end
     return ui.stack{ key = key, w = size, h = size, radius = radius, hover = "foreground/0.08",
-        help = omniwm.l10n("Open media app"), onClick = function()
+        help = "Open media app", onClick = function()
             omniwm.run(action)
         end, artwork }
 end
@@ -144,9 +144,9 @@ end
 local function empty(width: number, height: number)
     return ui.column{ w = width, h = height, gap = 8, align = "center", center = true,
         ui.symbol{ name = "music.note", size = 30, color = SECONDARY },
-        ui.text{ text = omniwm.l10n("Nothing is playing"), size = 14, weight = "semibold",
+        ui.text{ text = "Nothing is playing", size = 14, weight = "semibold",
             color = FOREGROUND },
-        ui.text{ text = omniwm.l10n("Start playback in a media app"), size = 12,
+        ui.text{ text = "Start playback in a media app", size = 12,
             color = SECONDARY } }
 end
 
@@ -157,7 +157,7 @@ local function compact(ctx)
     if not m then
         return ui.row{ w = width, h = height, gap = 8, align = "center", pad = 4,
             ui.symbol{ name = "music.note", size = 14, color = SECONDARY },
-            ui.text{ text = omniwm.l10n("Nothing is playing"), size = 12, color = SECONDARY,
+            ui.text{ text = "Nothing is playing", size = 12, color = SECONDARY,
                 maxWidth = width - 40 } }
     end
     return ui.row{ w = width, h = height, gap = 8, align = "center", pad = 4,
