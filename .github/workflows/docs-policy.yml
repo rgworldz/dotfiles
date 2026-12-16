@@ -1,0 +1,15 @@
+name: Docs policy
+
+# Blocks doc bloat at the door: no tracked plan/archive/handoff docs, thin
+# AGENTS.md router, LOC budgets, router links resolve, and the greppable
+# widget traps (removed omniwm.l10n API, reserved `enabled` option) stay fixed.
+on:
+  push:
+  pull_request:
+
+jobs:
+  check-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 omniwm/scripts/check-docs.py
