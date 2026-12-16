@@ -11,11 +11,12 @@
 local look = require("../lib/look")
 
 local ORDER = { opencode = 1, claude = 2, codex = 3, grok = 4, agy = 5,
-    cursor = 6, gemini = 7, qwen = 8, copilot = 9, vibe = 10, pi = 11, aider = 12 }
+    cursor = 6, gemini = 7, qwen = 8, copilot = 9, vibe = 10, pi = 11, aider = 12,
+    freepi = 13 }
 local LABELS = { opencode = "OpenCode", claude = "Claude", codex = "Codex",
     grok = "Grok", agy = "Antigravity", cursor = "Cursor", gemini = "Gemini",
     qwen = "Qwen Code", copilot = "Copilot", vibe = "Mistral Vibe",
-    pi = "Pi", aider = "Aider" }
+    pi = "Pi", aider = "Aider", freepi = "Freepi" }
 local STALE_AFTER = 60
 
 local function parse(ctx)
@@ -121,11 +122,10 @@ function render(ctx)
     local help = if m == nil then "Agents — tracker not running"
         elseif m.stale then "Agents — tracker data stale"
         else summary(m) .. " · " .. m.skills .. " skills in ~/.agents"
-    -- Single-chat logo: one speech bubble with text lines (outline
-    -- idle, filled while agents run). SF has no robot/chatbot
-    -- symbol; verified in macOS 27 symbol_order.plist.
-    local glyph = look.barGlyph(ctx, { name = if running > 0 then "text.bubble.fill"
-        else "text.bubble", size = 14 * scale, color = color })
+    -- Sparkle logo. SF has no `sparkle.fill`, so the running/idle
+    -- distinction rides on colour (accent vs secondaryForeground)
+    -- instead of outline-vs-filled.
+    local glyph = look.barGlyph(ctx, { name = "sparkle", size = 14 * scale, color = color })
     if vertical then
         return look.bar(ctx, { onClick = ui.popout, help = help, gap = 1,
             glyph,
@@ -232,7 +232,7 @@ function popout(ctx)
     end
     local group = { w = width }
     group[#group + 1] = ui.row{ w = width - 24, gap = 8,
-        look.glyph{ name = "text.bubble", w = 16, h = 16, color = "secondaryForeground" },
+        look.glyph{ name = "sparkle", w = 16, h = 16, color = "secondaryForeground" },
         look.text{ text = heroLine(m), size = 13, weight = "medium", grow = 1,
             maxWidth = look.width - 64 } }
     for _, name in ipairs(m.order) do

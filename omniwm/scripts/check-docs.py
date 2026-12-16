@@ -1,21 +1,35 @@
 #!/usr/bin/env python3
-"""Docs-bloat policy for omniwm/ (adapted from prune-docs template).
+"""Docs-bloat policy for dotfiles/ (adapted from prune-docs template).
 
-Tracked markdown under omniwm/ stays thin: no plan/archive/handoff folders
-(git history is the archive), a thin AGENTS.md router, and a total LOC
-budget. Run from anywhere: python3 omniwm/scripts/check-docs.py
+Tracked markdown stays thin: no plan/archive/handoff docs (git history is the
+archive), a thin AGENTS.md router, per-file and total LOC budgets, docs linked
+from the router, and traps that are greppable enforced as code instead of prose.
+Run from anywhere: python3 omniwm/scripts/check-docs.py [--live]
 """
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent  # omniwm/
-REPO = ROOT.parent  # dotfiles/ (git root)
-AGENTS = ROOT / "AGENTS.md"
+REPO = Path(__file__).resolve().parent.parent.parent  # dotfiles/
+PKG = REPO / "omniwm"
+AGENTS = PKG / "AGENTS.md"
+LIVE = Path.home() / ".config" / "omniwm" / "shell"
+
 ROOT_MAX_LINES = 60
-TOTAL_MD_MAX_LINES = 250
-WATCH = {"shell/widgets/NOTES.md": 60, "shell/widgets/audio-visualizer/README.md": 110}
+TOTAL_MD_MAX_LINES = 115
+# Repo-relative, budget in lines. A watched file that vanishes is a failure,
+# not a silent zero.
+WATCH = {
+    "omniwm/.config/omniwm/shell/widgets/NOTES.md": 50,
+    "omniwm/.config/omniwm/shell/widgets/audio-visualizer/README.md": 25,
+}
+# Docs no longer allowed anywhere: git history is the record.
+FORBIDDEN = re.compile(
+    r"(^|/)(handoffs?|plans?|archives?)(/|\.|$)"      # folder or handoff.md
+    r"|(^|/)\.claude/"                                # agent scratch space
+    r"|(^|/)\d{4}-\d{2}-\d{2}"                        # dated session note
+)
 
 failures = 0
 
@@ -27,41 +41,134 @@ def check(name, ok, detail=""):
         failures += 1
 
 
-try:
-    out = subprocess.run(
-        ["git", "-C", str(REPO), "ls-files", "omniwm/"],
-        capture_output=True, text=True, check=True,
-    ).stdout
-    files = [f[len("omniwm/"):] for f in out.splitlines() if f]
-except Exception:
-    files = []
-    check("git ls-files works", False, "not a git repo or git missing")
-
-md = [f for f in files if f.endswith(".md")]
-forbidden = re.compile(r"(^|/)(plans?|archives?|handoffs)(\/|$)|\.claude/|^\d{4}-")
-bad = [f for f in md if forbidden.search(f)]
-check("no tracked plan/archive/handoff markdown", not bad, ", ".join(bad))
-
-
 def loc(rel):
-    p = ROOT / rel
+    p = REPO / rel
     return len(p.read_text(errors="ignore").splitlines()) if p.exists() else 0
 
 
-check("AGENTS.md exists (thin router)", AGENTS.exists(), "create omniwm/AGENTS.md")
-check(f"AGENTS.md <= {ROOT_MAX_LINES} lines", loc("AGENTS.md") <= ROOT_MAX_LINES,
-      f"{loc('AGENTS.md')} lines")
-for rel, budget in WATCH.items():
-    check(f"{rel} <= {budget} lines", loc(rel) <= budget, f"{loc(rel)} lines")
-total = sum(loc(f) for f in md)
-check(f"tracked markdown under omniwm/ <= {TOTAL_MD_MAX_LINES} LOC",
-      total <= TOTAL_MD_MAX_LINES, f"{total} LOC across {len(md)} files")
+try:
+    files = [f for f in subprocess.run(
+        ["git", "-C", str(REPO), "ls-files"], capture_output=True,
+        text=True, check=True).stdout.splitlines() if f]
+except (subprocess.CalledProcessError, FileNotFoundError) as exc:
+    print(f"FAIL git ls-files -- {exc}")
+    sys.exit(1)
 
+md = [f for f in files if f.endswith(".md")]
+pkg_md = [f for f in md if f.startswith("omniwm/")]
+
+# 1. No tracked plan/archive/handoff docs, anywhere in the repo.
+bad = [f for f in md if FORBIDDEN.search(f)]
+check("no tracked plan/archive/handoff markdown", not bad, ", ".join(bad))
+
+# 1b. No living TODO/Pending sections or dated changelog headings in omniwm docs.
+stale_headings = []
+for f in pkg_md:
+    text = (REPO / f).read_text(errors="ignore")
+    if re.search(r"^#{1,6}\s+(Pending|TODO|Changelog)\b", text, re.M | re.I):
+        stale_headings.append(f"{f} (Pending/TODO)")
+    if re.search(r"^#{1,6}\s+.*\(\d{4}-\d{2}-\d{2}\)", text, re.M):
+        stale_headings.append(f"{f} (dated heading)")
+check("no Pending/TODO or dated changelog headings in omniwm docs",
+      not stale_headings, ", ".join(stale_headings))
+
+# 1c. No dangling shell/lib/*.luau references in omniwm docs.
+dangling_lib = []
+for f in pkg_md:
+    text = (REPO / f).read_text(errors="ignore")
+    for ref in re.findall(r"`(?:shell/)?(lib/[\w.-]+\.luau)`", text):
+        if not (PKG / ".config" / "omniwm" / "shell" / ref).exists():
+            dangling_lib.append(f"{f}: {ref}")
+check("no dangling lib/*.luau refs in omniwm docs",
+      not dangling_lib, ", ".join(dangling_lib))
+
+# 2. Thin router.
+check("AGENTS.md exists (thin router)", AGENTS.exists(), "create omniwm/AGENTS.md")
+check(f"AGENTS.md <= {ROOT_MAX_LINES} lines", loc("omniwm/AGENTS.md") <= ROOT_MAX_LINES,
+      f"{loc('omniwm/AGENTS.md')} lines")
 root_text = AGENTS.read_text(errors="ignore") if AGENTS.exists() else ""
 check("AGENTS.md does not instruct living plan/handoff files",
       not re.search(r"handoff|living plan|plan file", root_text, re.I),
       "use git log as the record; never tracked plan folders")
 
+# 3. Budgets: missing watched file fails, it does not count as 0 lines.
+for rel, budget in WATCH.items():
+    n = loc(rel)
+    check(f"{rel} exists", n > 0, "watched doc missing")
+    check(f"{rel} <= {budget} lines", 0 < n <= budget, f"{n} lines")
+total = sum(loc(f) for f in pkg_md)
+check(f"tracked markdown under omniwm/ <= {TOTAL_MD_MAX_LINES} LOC",
+      total <= TOTAL_MD_MAX_LINES, f"{total} LOC across {len(pkg_md)} files")
+
+# 4. Every omniwm doc is reachable from the router; every router path exists.
+orphans = [f for f in pkg_md
+           if f != "omniwm/AGENTS.md" and Path(f).name not in root_text]
+check("every omniwm doc is linked from AGENTS.md", not orphans, ", ".join(orphans))
+linked = re.findall(r"`([\w./-]+\.md)`", root_text)
+dangling = [rel for rel in linked
+            if not any(f.endswith(rel) for f in files) and not (REPO / rel).exists()]
+check("AGENTS.md links resolve", not dangling, ", ".join(dangling))
+
+# 5. Greppable traps, enforced instead of documented as prose.
+luau = [f for f in files if f.endswith(".luau") and f.startswith("omniwm/")]
+removed_api = [f for f in luau
+               if re.search(r"omniwm\.(l10n|i18n)\b",
+                            (REPO / f).read_text(errors="ignore"))]
+check("no use of removed omniwm.l10n API", not removed_api, ", ".join(removed_api))
+
+settings = [f for f in files
+            if f.endswith("settings.luau") and f.startswith("omniwm/")]
+reserved = [f for f in settings
+            if re.search(r"^\s*enabled\s*=", (REPO / f).read_text(errors="ignore"),
+                         re.M)]
+check("widget options use `active`, not reserved `enabled`", not reserved,
+      ", ".join(reserved))
+
+pairs_host = [f for f in luau
+              if re.search(r"\bpairs\s*\(\s*ctx\.", (REPO / f).read_text(errors="ignore"))]
+check("no pairs() on host ctx tables", not pairs_host, ", ".join(pairs_host))
+
+# Spectrum specs need explicit taper = 1 (else leading placement draws nothing).
+no_taper = []
+for f in luau:
+    text = (REPO / f).read_text(errors="ignore")
+    for m in re.finditer(r"spectrum\s*=\s*\{", text):
+        if not re.search(r"taper\s*=\s*1\b", text[m.start():m.start() + 500]):
+            no_taper.append(f)
+            break
+check("spectrum specs set taper = 1", not no_taper, ", ".join(no_taper))
+
+# Top-bar profiles placing audio-visualizer in leading/trailing need
+# workspaceBar.fullWidth = false (fullWidth draws zero spectrum bars there).
+shell_luau = PKG / ".config" / "omniwm" / "shell" / "shell.luau"
+fw_bad = []
+if shell_luau.exists():
+    stext = shell_luau.read_text(errors="ignore")
+    heads = list(re.finditer(
+        r'^        (?:\["([^"]+)"\]|(\w+)) = \{', stext, re.M))
+    for i, h in enumerate(heads):
+        block = stext[h.start():heads[i + 1].start() if i + 1 < len(heads) else len(stext)]
+        placements = block.split("widgets = {", 1)[0]
+        for sec in re.finditer(r"(leading|trailing)\s*=\s*\{([^}]*)\}", placements):
+            if '"audio-visualizer"' in sec.group(2) and \
+                    re.search(r"fullWidth\s*=\s*true\b", block):
+                fw_bad.append(h.group(1) or h.group(2))
+check("leading/trailing audio-visualizer profiles keep fullWidth = false",
+      not fw_bad, ", ".join(fw_bad))
+
+# 6. Opt-in drift check: repo widgets vs the live (untracked) copies.
+if "--live" in sys.argv:
+    drift = []
+    for f in files:
+        prefix = "omniwm/.config/omniwm/shell/"
+        if not f.startswith(prefix) or not f.endswith(("init.luau", "look.luau")):
+            continue
+        live = LIVE / f[len(prefix):]
+        if not live.exists() or live.read_bytes() != (REPO / f).read_bytes():
+            drift.append(f[len(prefix):])
+    check("live shell matches repo copies (--live)", not drift,
+          "cp repo -> ~/.config/omniwm/shell: " + ", ".join(drift))
+
 print(f"\n{failures} docs-policy failure(s)" if failures
-      else f"\nall docs policies satisfied ({len(md)} md files, {total} LOC)")
+      else f"\nall docs policies satisfied ({len(pkg_md)} md files, {total} LOC)")
 sys.exit(1 if failures else 0)

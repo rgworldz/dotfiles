@@ -14,7 +14,7 @@ observer). Repo copy is a snapshot; copy over live to rebuild.
 
 ```sh
 omniwmctl query shell-widgets --format json   # loaded? problems: []?
-python3 scripts/check-docs.py                  # docs budget (<=250 tracked LOC)
+python3 scripts/check-docs.py                  # docs budgets & traps
 ```
 
 Profile edits need a switch cycle to apply (`omniwmctl shell profile <other>`

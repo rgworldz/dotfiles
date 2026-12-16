@@ -2,7 +2,8 @@
 -- Single-strip audio visualizer (rebuilt 2026-12-13).
 -- Host-driven spectrum bars: ui.shape{spectrum=...} masked into ui.glass,
 -- OmniWM feeds levels and springs each bar; no polling or timers in Luau.
--- Presence in a profile placement IS the on switch (no store/vars gate).
+-- Toggle gate below: on by default; `shell trigger … toggle-av` or
+-- `av_enabled = "0"` renders a layout spacer instead of the strip.
 -- Requires System Audio Recording permission for OmniWM (see popout).
 
 local look = require("../lib/look")

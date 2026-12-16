@@ -359,7 +359,7 @@ return {
                 },
                 agents = {
                     active = true,
-                    showIdle = true,
+                    showIdle = false,
                     trackOpencode = true,
                     trackClaude = true,
                     trackCodex = true,
@@ -369,6 +369,7 @@ return {
                     trackCopilot = false,
                     trackVibe = false,
                     trackPi = false,
+                    trackFreepi = true,
                     trackCursor = false,
                     trackGemini = false,
                     trackAider = false,

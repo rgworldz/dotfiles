@@ -19,6 +19,8 @@ each harness's own local ledger (no network):
   codex     ~/.codex/sessions/**/rollout-*.jsonl token_usage_record
             lines (deduped by response_id) + user_message prompts;
             latest token_count rate_limits become `limits`
+  freepi    ~/.free-pi/agent/sessions/**/*.jsonl message usage +
+            user prompts, replies deduped by (responseId, message id)
 cursor/gemini/aider/grok/qwen/copilot/vibe/pi have no verified
 local ledger here (Cursor's meters live behind its dashboard RPC),
 so their usage stays null; they are tracked by process + install
@@ -247,6 +249,61 @@ def usage_codex(home):
     return usage
 
 
+def usage_freepi(home):
+    root = os.path.join(home, "agent", "sessions")
+    paths = recent_jsonl(root, local_midnight_ts() - 86400)
+    if not paths:
+        return None
+    start = local_midnight_ts()
+    tokens, prompts, cost = 0, 0, 0.0
+    sessions = set()
+    seen_replies, seen_prompts = set(), set()
+    for path in paths:
+        sid, active = None, False
+        for d in iter_lines([path]):
+            if d.get("type") == "session" and d.get("id"):
+                sid = d["id"]
+            dt = parse_ts(d.get("timestamp", ""))
+            if not dt or dt.timestamp() < start:
+                continue
+            active = True
+            if d.get("type") != "message":
+                continue
+            msg = d.get("message") or {}
+            role = msg.get("role")
+            if role == "assistant":
+                usage = msg.get("usage") or {}
+                key = (msg.get("responseId") or d.get("responseId"),
+                       msg.get("id") or d.get("id"))
+                if key == (None, None):
+                    key = ("row", id(d))
+                if key in seen_replies:
+                    continue
+                seen_replies.add(key)
+                tokens += (int(usage.get("input", 0))
+                           + int(usage.get("output", 0))
+                           + int(usage.get("reasoning", 0))
+                           + int(usage.get("cacheWrite", 0)))
+                c = usage.get("cost")
+                if isinstance(c, dict):
+                    cost += float(c.get("total") or 0)
+            elif role == "user":
+                content = msg.get("content")
+                is_prompt = bool(content.strip()) if isinstance(content, str) else \
+                    isinstance(content, list) and any(
+                        isinstance(b, dict) and b.get("type") == "text"
+                        and str(b.get("text", "")).strip() for b in content)
+                key = d.get("id") or msg.get("timestamp")
+                if is_prompt and key not in seen_prompts:
+                    seen_prompts.add(key)
+                    prompts += 1
+        if active and sid:
+            sessions.add(sid)
+    return {"tokensToday": tokens, "promptsToday": prompts,
+            "sessionsToday": len(sessions),
+            "costToday": round(cost, 4) if cost else None}
+
+
 def usage_agy(_home):
     """Limits from the agy CLI's own /usage JSON (Omarchy's agy source):
     command.data.groups[].buckets[] carry remaining_fraction + reset_time
@@ -342,6 +399,8 @@ COLLECTORS = [
     Collector("copilot", "Copilot", "copilot", ".copilot"),
     Collector("vibe", "Mistral Vibe", "vibe", ".vibe"),
     Collector("pi", "Pi", "pi", ".pi"),
+    Collector("freepi", "Freepi", "free-pi-cli", ".free-pi", usage_freepi,
+              aliases=("free-pi",)),
     Collector("aider", "Aider", "aider", ".aider"),
 ]
 BY_BINARY = {c.binary: c for c in COLLECTORS}

@@ -134,7 +134,8 @@ function popout(ctx)
     if not m then
         return look.panel(ctx, { w = look.width + 28,
             look.heading("Media"),
-            look.text{ text = "Nothing is playing", size = 13, color = "secondaryForeground" } })
+            look.group{ w = look.width,
+                look.text{ text = "Nothing is playing", size = 13, color = "secondaryForeground" } } })
     end
     local subtitle = if m.artist and m.artist ~= "" then m.artist else m.album
     local coverArt = if m.artwork then ui.image{ image = m.artwork, w = 72, h = 72, radius = 12 }
@@ -160,11 +161,12 @@ function popout(ctx)
             color = if avOn then "accent" else "secondaryForeground" } }
     return look.panel(ctx, { w = look.width + 28,
         look.heading("Media"),
-        ui.row{ gap = 12, align = "center",
-            cover,
-            ui.column{ gap = 3, center = false, grow = 1,
-                look.text{ text = m.title, size = 15, weight = "semibold", maxWidth = look.width - 84 },
-                if subtitle and subtitle ~= "" then look.text{ text = subtitle, size = 12, color = "secondaryForeground", maxWidth = look.width - 84 } else nil } },
+        look.group{ w = look.width,
+            ui.row{ w = look.width - 24, gap = 12, align = "center",
+                cover,
+                ui.column{ gap = 3, center = false, grow = 1,
+                    look.text{ text = m.title, size = 15, weight = "semibold", maxWidth = look.width - 108 },
+                    if subtitle and subtitle ~= "" then look.text{ text = subtitle, size = 12, color = "secondaryForeground", maxWidth = look.width - 108 } else nil } } },
         ui.stack{ w = look.width, align = "center",
             ui.row{ gap = 8, align = "center",
                 button("prev", "backward.fill", m.previous, 1.2, false),
