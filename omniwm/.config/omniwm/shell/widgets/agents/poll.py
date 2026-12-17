@@ -21,6 +21,12 @@ each harness's own local ledger (no network):
             latest token_count rate_limits become `limits`
   freepi    ~/.free-pi/agent/sessions/**/*.jsonl message usage +
             user prompts, replies deduped by (responseId, message id)
+  sakana    <project>/.sakana/sessions/*.jsonl (projects from
+            ~/.sakana/sessions.db): cumulative token_usage deltas
+            (uncached input + output) + user prompts, timestamped
+  freebuff  ~/.config/manicode/projects/*/chats/*/log.jsonl
+            [send-message] prompt lines by timestamp; tokens are not
+            recorded locally, so tokensToday stays 0
 cursor/gemini/aider/grok/qwen/copilot/vibe/pi have no verified
 local ledger here (Cursor's meters live behind its dashboard RPC),
 so their usage stays null; they are tracked by process + install
@@ -40,7 +46,11 @@ shell var the widget reads via ctx.data.vars:
 Published only on semantic change (ts excluded — the same trick as
 Omarchy's updatedAt-insensitive record compare), 30s heartbeat for
 the widget's stale check. Process scans run every --interval (5s);
-the heavier usage collectors at most every 300s (Omarchy: 900s).
+on macOS they read process argv via libproc/sysctl (~1ms) instead of
+forking ps (~20ms), falling back to ps elsewhere. Heavier usage
+collectors refresh at most every 300s; agy's CLI call (~3s/0.6s CPU)
+every 900s (Omarchy's cadence), and record files are rewritten on
+change or a 30s heartbeat rather than every tick.
 
 Process matching is on argv[0]'s basename (opencode-pty helpers never
 match); `opencode serve` counts as a daemon, not a TUI.
@@ -63,6 +73,8 @@ from datetime import datetime, timedelta, timezone
 VAR = "agents_state"
 DEFAULT_STATE_DIR = os.path.expanduser("~/.local/state/omniwm/agents/usage")
 USAGE_INTERVAL = 300
+AGY_USAGE_INTERVAL = 900
+WRITE_INTERVAL = 30
 
 
 def local_midnight_ts():
@@ -347,16 +359,109 @@ def usage_agy(_home):
                        "secondary": secondary, "buckets": buckets}}
 
 
+def usage_freebuff(home):
+    """Freebuff CLI logs one chat dir per session under
+    ~/.config/manicode/projects/<project>/chats/<ts>/log.jsonl;
+    user prompts are the [send-message] lines. Per-turn token counts
+    are not in the local ledger, so tokensToday is 0."""
+    paths = recent_jsonl(os.path.join(home, "projects"),
+                         local_midnight_ts() - 86400)
+    if not paths:
+        return None
+    start = local_midnight_ts()
+    prompts = 0
+    sessions = set()
+    for path in paths:
+        for d in iter_lines([path]):
+            msg = d.get("msg")
+            if not isinstance(msg, str) or not msg.startswith("[send-message]"):
+                continue
+            dt = parse_ts(d.get("timestamp", ""))
+            if not dt or dt.timestamp() < start:
+                continue
+            prompts += 1
+            sessions.add(os.path.dirname(path))
+    return {"tokensToday": 0, "promptsToday": prompts,
+            "sessionsToday": len(sessions), "costToday": None}
+
+
+def usage_sakana(home):
+    """Sakana Code ledgers live in <project>/.sakana/sessions/*.jsonl;
+    sessions.db lists the projects. token_usage events carry cumulative
+    totals, so count per-event deltas of (input - cached) + output, plus
+    user prompts, for events stamped today (ms epoch)."""
+    db = os.path.join(home, "sessions.db")
+    projects = set()
+    if os.path.isfile(db):
+        try:
+            con = sqlite3.connect("file:%s?mode=ro" % db, uri=True)
+            try:
+                for (project,) in con.execute(
+                        "SELECT DISTINCT project FROM sessions"):
+                    if project:
+                        projects.add(project)
+            finally:
+                con.close()
+        except sqlite3.Error:
+            pass
+    since = local_midnight_ts() - 86400
+    paths = []
+    for project in sorted(projects):
+        paths.extend(recent_jsonl(
+            os.path.join(project, ".sakana", "sessions"), since))
+    paths = list(dict.fromkeys(paths))
+    if not paths:
+        return None
+    start_ms = int(local_midnight_ts() * 1000)
+    tokens, prompts = 0, 0
+    sessions = set()
+    for path in paths:
+        prev, active = None, False
+        for d in iter_lines([path]):
+            typ = d.get("type")
+            if typ == "token_usage":
+                stamp = d.get("ts")
+                if not isinstance(stamp, (int, float)):
+                    continue
+                inp = int(d.get("total_input_tokens") or 0)
+                out = int(d.get("total_output_tokens") or 0)
+                cached = int(d.get("total_cached_input_tokens") or 0)
+                cur = (inp - cached) + out
+                delta = cur - prev if prev is not None and cur >= prev else cur
+                prev = cur
+                if stamp >= start_ms:
+                    active = True
+                    tokens += max(0, delta)
+            elif typ == "message" and d.get("role") == "user":
+                stamp = d.get("ts")
+                if not isinstance(stamp, (int, float)) or stamp < start_ms:
+                    continue
+                content = d.get("content")
+                is_prompt = bool(content.strip()) \
+                    if isinstance(content, str) else isinstance(content, list) \
+                    and any(isinstance(b, dict) and b.get("type") == "text"
+                            and str(b.get("text", "")).strip()
+                            for b in content)
+                if is_prompt:
+                    active = True
+                    prompts += 1
+        if active:
+            sessions.add(os.path.basename(path)[:-len(".jsonl")])
+    return {"tokensToday": tokens, "promptsToday": prompts,
+            "sessionsToday": len(sessions), "costToday": None}
+
+
 class Collector:
     """One harness. `usage_collector(home)` returns a usage dict (see
     module docstring) or None; a "limits" key inside it is lifted into
     the record's limits field."""
 
     def __init__(self, cid, label, binary, home_rel, usage_collector=None,
-                 aliases=()):
+                 aliases=(), usage_interval=USAGE_INTERVAL):
         self.id, self.label = cid, label
         self.binary, self.home_rel = binary, home_rel
         self.usage_collector = usage_collector
+        self.usage_interval = usage_interval
         # Extra argv0 basenames that are really this harness (e.g. the
         # `agy` shim execs the `antigravity` binary).
         self.aliases = aliases
@@ -392,7 +497,7 @@ COLLECTORS = [
     Collector("codex", "Codex", "codex", ".codex", usage_codex),
     Collector("grok", "Grok", "grok", ".grok"),
     Collector("agy", "Antigravity", "agy", ".gemini", usage_agy,
-              aliases=("antigravity",)),
+              aliases=("antigravity",), usage_interval=AGY_USAGE_INTERVAL),
     Collector("cursor", "Cursor", "cursor", ".cursor"),
     Collector("gemini", "Gemini", "gemini", ".gemini"),
     Collector("qwen", "Qwen Code", "qwen", ".qwen"),
@@ -401,6 +506,9 @@ COLLECTORS = [
     Collector("pi", "Pi", "pi", ".pi"),
     Collector("freepi", "Freepi", "free-pi-cli", ".free-pi", usage_freepi,
               aliases=("free-pi",)),
+    Collector("sakana", "Sakana AI", "sakana", ".sakana", usage_sakana),
+    Collector("freebuff", "Freebuff", "freebuff", ".config/manicode",
+              usage_freebuff),
     Collector("aider", "Aider", "aider", ".aider"),
 ]
 BY_BINARY = {c.binary: c for c in COLLECTORS}
@@ -461,8 +569,20 @@ def active_collectors():
     return COLLECTORS + discover_collectors()
 
 
-def classify(ps_text, collectors=None):
-    """Return {id: (tui_count, daemon_count)} from `ps -o ... command` text."""
+def parse_ps_commands(ps_text):
+    commands = []
+    for line in ps_text.splitlines():
+        parts = line.split(None, 5)
+        if len(parts) < 6:
+            continue
+        argv = parts[5].split()
+        if argv:
+            commands.append(argv)
+    return commands
+
+
+def classify_commands(commands, collectors=None):
+    """Return {id: (tui_count, daemon_count)} from process argv lists."""
     collectors = COLLECTORS if collectors is None else collectors
     by_binary = {}
     for c in collectors:
@@ -470,20 +590,15 @@ def classify(ps_text, collectors=None):
         for alias in c.aliases:
             by_binary[alias] = c
     counts = {c.id: [0, 0] for c in collectors}
-    for line in ps_text.splitlines():
-        parts = line.split(None, 5)
-        if len(parts) < 6:
-            continue
-        argv = parts[5].split()
-        if not argv:
-            continue
+    for argv in commands:
         collector = by_binary.get(os.path.basename(argv[0]))
         if not collector:
             continue
         # Daemon subcommands (opencode serve, codex app-server) are
         # background processes, not interactive TUIs — TUIs the user
         # "stopped" often leave these behind with ppid 1.
-        daemon_sub = {"opencode": "serve", "codex": "app-server"}.get(collector.id)
+        daemon_sub = {"opencode": "serve", "codex": "app-server",
+                      "freebuff": "--terminal-command-broker"}.get(collector.id)
         if daemon_sub and len(argv) > 1 and argv[1] == daemon_sub:
             counts[collector.id][1] += 1
         else:
@@ -491,16 +606,133 @@ def classify(ps_text, collectors=None):
     return {cid: (tui, daemon) for cid, (tui, daemon) in counts.items()}
 
 
+def classify(ps_text, collectors=None):
+    """Return {id: (tui_count, daemon_count)} from `ps ... command` text."""
+    return classify_commands(parse_ps_commands(ps_text), collectors)
+
+
+_darwin_libs = None
+
+
+def _load_darwin_libs():
+    global _darwin_libs
+    if _darwin_libs is not None:
+        return _darwin_libs
+    if sys.platform != "darwin":
+        raise OSError("libproc is macOS-only")
+    import ctypes
+    libproc = ctypes.CDLL("/usr/lib/libproc.dylib")
+    libproc.proc_listallpids.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    libproc.proc_listallpids.restype = ctypes.c_int
+    libproc.proc_pidpath.argtypes = [ctypes.c_int, ctypes.c_void_p,
+                                     ctypes.c_uint32]
+    libproc.proc_pidpath.restype = ctypes.c_int
+    libproc.proc_pidinfo.argtypes = [ctypes.c_int, ctypes.c_int,
+                                     ctypes.c_uint64, ctypes.c_void_p,
+                                     ctypes.c_int]
+    libproc.proc_pidinfo.restype = ctypes.c_int
+    libc = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
+    libc.sysctl.argtypes = [ctypes.POINTER(ctypes.c_int), ctypes.c_uint,
+                            ctypes.c_void_p,
+                            ctypes.POINTER(ctypes.c_size_t),
+                            ctypes.c_void_p, ctypes.c_size_t]
+    libc.sysctl.restype = ctypes.c_int
+    _darwin_libs = (ctypes, libproc, libc)
+    return _darwin_libs
+
+
+def _darwin_argv(ctypes, libproc, libc, pid):
+    size = ctypes.c_size_t(8192)
+    buf = ctypes.create_string_buffer(8192)
+    mib = (ctypes.c_int * 3)(1, 49, pid)  # CTL_KERN, KERN_PROCARGS2
+    if libc.sysctl(mib, 3, buf, ctypes.byref(size), None, 0) != 0:
+        return None
+    data = buf.raw[:size.value]
+    if len(data) < 4:
+        return None
+    argc = int.from_bytes(data[:4], "little")
+    rest = data[4:]
+    end = rest.find(b"\0")
+    if end < 0:
+        return None
+    rest = rest[end + 1:].lstrip(b"\0")
+    argv = []
+    while len(argv) < argc and rest:
+        end = rest.find(b"\0")
+        if end < 0:
+            break
+        argv.append(rest[:end].decode("utf-8", "ignore"))
+        rest = rest[end + 1:]
+    return argv or None
+
+
+def darwin_commands(collectors=None):
+    """Same-user process argv lists via libproc/sysctl, no child fork.
+    Only argv of executables whose path basename can match a collector is
+    read, so a scan costs ~1ms vs ~20ms for a `ps` spawn. None on failure
+    so callers fall back to ps."""
+    try:
+        ctypes, libproc, libc = _load_darwin_libs()
+    except (OSError, AttributeError):
+        return None
+    collectors = active_collectors() if collectors is None else collectors
+    names = set()
+    for c in collectors:
+        names.add(c.binary)
+        names.update(c.aliases)
+    try:
+        count = libproc.proc_listallpids(None, 0)
+        if count <= 0:
+            return []
+        pids = (ctypes.c_int * count)()
+        count = libproc.proc_listallpids(pids, ctypes.sizeof(pids))
+    except Exception:
+        return None
+    if count < 0:
+        return None
+    uid = os.getuid()
+    info = ctypes.create_string_buffer(256)
+    pathbuf = ctypes.create_string_buffer(4096)
+    commands = []
+    for i in range(count):
+        pid = pids[i]
+        # PROC_PIDTBSDINFO = 3; pbi_uid sits at byte offset 20.
+        if libproc.proc_pidinfo(pid, 3, 0, info, 256) <= 0 \
+                or int.from_bytes(info.raw[20:24], "little") != uid:
+            continue
+        if libproc.proc_pidpath(pid, pathbuf, 4096) <= 0:
+            continue
+        path = pathbuf.value.decode("utf-8", "ignore")
+        if os.path.basename(path) not in names:
+            continue
+        argv = _darwin_argv(ctypes, libproc, libc, pid)
+        if argv:
+            commands.append(argv)
+    return commands
+
+
+def get_commands(fixture=None):
+    """Process argv lists from a fixture (ps text), libproc, or ps."""
+    if fixture:
+        with open(fixture) as fh:
+            return parse_ps_commands(fh.read())
+    commands = darwin_commands()
+    if commands is not None:
+        return commands
+    return parse_ps_commands(get_ps())
+
+
 def collect(collector, counts, usage_entry=None, now=None):
     tui, daemon = counts.get(collector.id, (0, 0))
     usage, limits = usage_entry if usage_entry is not None else (None, None)
+    installed = collector.installed()
     status = ("running" if tui else "daemon" if daemon
-              else "installed" if collector.installed() else "missing")
+              else "installed" if installed else "missing")
     return {
         "id": collector.id,
         "label": collector.label,
         "updatedAt": (now or datetime.now(timezone.utc)).isoformat(),
-        "installed": collector.installed(),
+        "installed": installed,
         "status": status,
         "processes": {"tui": tui, "daemon": daemon},
         "usage": usage,
@@ -508,30 +740,39 @@ def collect(collector, counts, usage_entry=None, now=None):
     }
 
 
-def collect_all(ps_text, usage_map=None, now=None, disabled=frozenset()):
+def collect_all(processes, usage_map=None, now=None, disabled=frozenset()):
     collectors = [c for c in active_collectors() if c.id not in disabled]
-    counts = classify(ps_text, collectors)
+    if isinstance(processes, str):
+        counts = classify(processes, collectors)
+    else:
+        counts = classify_commands(processes, collectors)
     usage_map = usage_map or {}
     return [collect(c, counts, usage_map.get(c.id), now) for c in collectors]
 
 
+_usage_at = {}
 _last_good_usage = {}
 
 
-def refresh_usage(disabled=frozenset()):
-    """Collect usage per harness. A failed/empty check keeps the last
+def refresh_usage(disabled=frozenset(), force=False):
+    """Collect due usage per harness. A failed/empty check keeps the last
     good entry (Omarchy's rule) so a transient collector failure —
     e.g. `agy -p /usage` racing a TUI launch — doesn't blank the bar
-    until the next 300s refresh."""
+    until the next refresh. Each collector refreshes on its own interval."""
+    now = time.time()
     result = {}
     for c in active_collectors():
         if c.id in disabled:
             continue
-        entry = c.usage()
-        if entry == (None, None) and c.id in _last_good_usage:
-            entry = _last_good_usage[c.id]
-        elif entry != (None, None):
-            _last_good_usage[c.id] = entry
+        if force or now - _usage_at.get(c.id, 0.0) >= c.usage_interval:
+            entry = c.usage()
+            _usage_at[c.id] = now
+            if entry != (None, None):
+                _last_good_usage[c.id] = entry
+            elif c.id in _last_good_usage:
+                entry = _last_good_usage[c.id]
+        else:
+            entry = _last_good_usage.get(c.id, (None, None))
         result[c.id] = entry
     return result
 
@@ -625,19 +866,23 @@ def main(argv=None):
     args = ap.parse_args(argv)
     disabled = frozenset(x.strip() for x in args.disable.split(",") if x.strip())
 
-    usage_cache, usage_at = {}, 0.0
+    last_write, last_sem = 0.0, None
 
-    def snapshot(force_usage=False):
-        nonlocal usage_cache, usage_at
-        if force_usage or time.time() - usage_at >= USAGE_INTERVAL:
-            usage_cache, usage_at = refresh_usage(disabled), time.time()
-        records = collect_all(get_ps(args.fixture), usage_cache,
+    def snapshot(force_usage=False, force_write=False):
+        nonlocal last_write, last_sem
+        usage = refresh_usage(disabled, force=force_usage)
+        records = collect_all(get_commands(args.fixture), usage,
                               disabled=disabled)
-        write_records(records, args.state_dir)
+        now = time.time()
+        sem = [{k: v for k, v in r.items() if k != "updatedAt"}
+               for r in records]
+        if force_write or sem != last_sem or now - last_write >= WRITE_INTERVAL:
+            write_records(records, args.state_dir)
+            last_write, last_sem = now, sem
         return build_state(records, skill_count(args.agents_dir))
 
     if args.once:
-        state = snapshot(force_usage=True)
+        state = snapshot(force_usage=True, force_write=True)
         print(state)
         if not args.no_publish:
             return 0 if publish(state) else 2

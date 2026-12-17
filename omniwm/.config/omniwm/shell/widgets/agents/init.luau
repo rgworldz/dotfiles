@@ -12,11 +12,12 @@ local look = require("../lib/look")
 
 local ORDER = { opencode = 1, claude = 2, codex = 3, grok = 4, agy = 5,
     cursor = 6, gemini = 7, qwen = 8, copilot = 9, vibe = 10, pi = 11, aider = 12,
-    freepi = 13 }
+    freepi = 13, sakana = 14, freebuff = 15 }
 local LABELS = { opencode = "OpenCode", claude = "Claude", codex = "Codex",
     grok = "Grok", agy = "Antigravity", cursor = "Cursor", gemini = "Gemini",
     qwen = "Qwen Code", copilot = "Copilot", vibe = "Mistral Vibe",
-    pi = "Pi", aider = "Aider", freepi = "Freepi" }
+    pi = "Pi", aider = "Aider", freepi = "Freepi", sakana = "Sakana AI",
+    freebuff = "Freebuff" }
 local STALE_AFTER = 60
 
 local function parse(ctx)
@@ -75,6 +76,20 @@ local function showIdle(ctx)
     return (ctx.data.settings or {}).showIdle ~= false
 end
 
+-- Keep the widget on the bar while any harness has a live usage bar, even
+-- when no agent TUI is running, so the popout's meters stay reachable.
+local function anyLimitBar(ctx, m)
+    if not m or m.stale or (ctx.data.settings or {}).showLimitBars == false then
+        return false
+    end
+    for _, name in ipairs(m.order) do
+        if m.rows[name].limitPct >= 0 then
+            return true
+        end
+    end
+    return false
+end
+
 local function compact(n)
     if n >= 1000000 then
         return (string.format("%.1f", n / 1000000):gsub("%.0$", "")) .. "M"
@@ -115,17 +130,15 @@ function render(ctx)
     local scale = look.scale(ctx)
     local vertical = ctx.data.bar.style.vertical
     local running = m and not m.stale and m.running or 0
-    if running == 0 and not showIdle(ctx) then
+    if running == 0 and not showIdle(ctx) and not anyLimitBar(ctx, m) then
         return ui.box{ w = 0, h = 0 }
     end
     local color = if running > 0 then "accent" else "secondaryForeground"
     local help = if m == nil then "Agents — tracker not running"
         elseif m.stale then "Agents — tracker data stale"
         else summary(m) .. " · " .. m.skills .. " skills in ~/.agents"
-    -- Sparkle logo. SF has no `sparkle.fill`, so the running/idle
-    -- distinction rides on colour (accent vs secondaryForeground)
-    -- instead of outline-vs-filled.
-    local glyph = look.barGlyph(ctx, { name = "sparkle", size = 14 * scale, color = color })
+    -- Flask logo in the bar; running/idle distinction uses accent vs secondary colour.
+    local glyph = look.barGlyph(ctx, { name = "flask", size = 14 * scale, color = color })
     if vertical then
         return look.bar(ctx, { onClick = ui.popout, help = help, gap = 1,
             glyph,
@@ -133,10 +146,10 @@ function render(ctx)
                 weight = "medium", color = color } else nil })
     end
     -- Fixed-width count slot so start/stop never resizes the bar.
-    local slot = ui.stack{ key = "count", w = 18 * scale, align = "leading",
+    local slot = ui.stack{ key = "count", w = 12 * scale, align = "leading",
         if running > 0 then look.text{ text = tostring(running), size = 13 * scale,
             weight = "medium", color = color } else nil }
-    return look.bar(ctx, { onClick = ui.popout, help = help, gap = 5 * scale,
+    return look.bar(ctx, { onClick = ui.popout, help = help, gap = 1 * scale,
         glyph, slot })
 end
 
@@ -147,19 +160,21 @@ local function limitBar(pct)
     local filled = track * math.clamp(pct, 0, 100) / 100
     local color = if pct >= 90 then "#e5534b" elseif pct >= 75 then "#d29922" else "accent"
     return ui.row{ gap = 6,
+        look.text{ text = "🧪", size = 12 },
         ui.stack{ w = track, h = 5, radius = 2, fill = "foreground/0.12",
             ui.box{ align = "leading", dx = 0, w = filled, h = 5, radius = 2, fill = color } },
         look.text{ text = pct .. "%", size = 11, color = "secondaryForeground" } }
 end
 
-local function harnessRow(m, name)
+local function harnessRow(ctx, m, name)
     local r = m.rows[name]
     -- Idle harnesses still get a row (name + dim dot, no status
     -- text); only never-installed, unused ones are hidden.
     if not r then
         return nil
     end
-    local hasUsage = r.tokens > 0 or r.prompts > 0 or r.limitPct >= 0
+    local showLimitBars = (ctx.data.settings or {}).showLimitBars ~= false
+    local hasUsage = r.tokens > 0 or r.prompts > 0 or showLimitBars and r.limitPct >= 0
     if not r.installed and r.tui == 0 and r.daemon == 0 and not hasUsage then
         return nil
     end
@@ -181,16 +196,21 @@ local function harnessRow(m, name)
     -- Two-line row (name / status [/ usage]): a one-line status
     -- overflows the 320px panel next to the name.
     local textMax = look.width - 72
-    return ui.row{ w = look.width - 24, gap = 8, key = "row-" .. name,
-        ui.stack{ w = 8, h = 8, radius = 4,
-            fill = if r.tui > 0 then "accent" else "foreground/0.25" },
-        ui.column{ gap = 1, center = false, grow = 1,
-            look.text{ text = label(name), size = 13, maxWidth = textMax },
-            if status then look.text{ text = status, size = 12, color = color,
-                maxWidth = textMax } else nil,
-            if #usageParts > 0 then look.text{ text = table.concat(usageParts, " · "),
-                size = 12, color = "secondaryForeground", maxWidth = textMax } else nil,
-            if r.limitPct >= 0 then limitBar(r.limitPct) else nil } }
+    local item = { w = look.width - 24, gap = 2, key = "row-" .. name,
+        ui.row{ w = look.width - 24, gap = 8,
+            ui.stack{ w = 8, h = 8, radius = 4,
+                fill = if r.tui > 0 then "accent" else "foreground/0.25" },
+            ui.column{ gap = 1, center = false, grow = 1,
+                look.text{ text = label(name), size = 13, maxWidth = textMax },
+                if status then look.text{ text = status, size = 12, color = color,
+                    maxWidth = textMax } else nil,
+                if #usageParts > 0 then look.text{ text = table.concat(usageParts, " · "),
+                    size = 12, color = "secondaryForeground", maxWidth = textMax } else nil } } }
+    if showLimitBars and r.limitPct >= 0 then
+        item[#item + 1] = ui.row{ w = look.width - 24, gap = 8,
+            ui.box{ w = 8, h = 1 }, limitBar(r.limitPct) }
+    end
+    return ui.column(item)
 end
 
 local function heroLine(m)
@@ -232,11 +252,11 @@ function popout(ctx)
     end
     local group = { w = width }
     group[#group + 1] = ui.row{ w = width - 24, gap = 8,
-        look.glyph{ name = "sparkle", w = 16, h = 16, color = "secondaryForeground" },
+        look.glyph{ name = "flask", w = 16, h = 16, color = "secondaryForeground" },
         look.text{ text = heroLine(m), size = 13, weight = "medium", grow = 1,
             maxWidth = look.width - 64 } }
     for _, name in ipairs(m.order) do
-        local row = harnessRow(m, name)
+        local row = harnessRow(ctx, m, name)
         if row then
             group[#group + 1] = row
         end

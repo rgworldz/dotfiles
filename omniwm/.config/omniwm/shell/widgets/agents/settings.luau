@@ -12,6 +12,11 @@ return {
             title = "Show icon when no agents running",
             default = true,
         },
+        showLimitBars = {
+            type = "boolean",
+            title = "Show provider usage bars",
+            default = true,
+        },
         trackOpencode = {
             type = "boolean",
             title = "Track OpenCode",
@@ -75,6 +80,16 @@ return {
         trackAider = {
             type = "boolean",
             title = "Track Aider",
+            default = true,
+        },
+        trackSakana = {
+            type = "boolean",
+            title = "Track Sakana AI",
+            default = true,
+        },
+        trackFreebuff = {
+            type = "boolean",
+            title = "Track Freebuff",
             default = true,
         },
     },
