@@ -16,24 +16,61 @@ local function clock(seconds: number): string
     return string.format("%d:%02d", minutes, rest)
 end
 
-local function model(ctx, compact: boolean?)
-    local playing = ctx.data.media
-    if not playing or playing.title == "" then
+local STALE_AFTER = 45
+
+-- Data comes from the `media_state` shell var published by poll.py (see
+-- media-bar), not from ctx.data.media: the host media feed starts OmniWM's
+-- Now Playing adapter, which aborts on non-finite MediaRemote numbers.
+local function readState(ctx)
+    local vars = ctx.data.vars
+    local raw = vars and vars.media_state
+    if type(raw) ~= "string" or raw == "" then
         return nil
     end
-    local repeatMode = playing.repeatMode
+    local ok, value = pcall(json.decode, raw)
+    if not ok or type(value) ~= "table" then
+        return nil
+    end
+    local now = ctx.data.seconds or os.time()
+    local ts = tonumber(value.ts) or 0
+    if ts <= 0 or now - ts > STALE_AFTER then
+        return nil
+    end
+    return value
+end
+
+local function model(ctx, compact: boolean?)
+    local s = readState(ctx)
+    if not s or type(s.title) ~= "string" or s.title == "" then
+        return nil
+    end
+    local playing = s.playing == true
+    local repeatMode = s["repeat"]
+    if repeatMode ~= "off" and repeatMode ~= "one" and repeatMode ~= "all" then
+        repeatMode = nil
+    end
+    local artwork = s.artwork
+    if type(artwork) ~= "string" or artwork == "" then
+        artwork = nil
+    end
+    local shuffle = nil
+    if type(s.shuffle) == "boolean" then
+        shuffle = s.shuffle
+    end
+    local bundle = if type(s.bundle) == "string" then s.bundle else ""
+    local app = if type(s.app) == "string" and s.app ~= "" then s.app else bundle
     local m = {
-        title = playing.title,
-        artist = playing.artist,
-        album = playing.album,
-        app = if playing.app ~= "" then playing.app else playing.bundle,
-        bundle = playing.bundle,
-        artwork = playing.artwork,
-        playing = playing.playing,
-        shuffle = playing.shuffle,
+        title = s.title,
+        artist = if type(s.artist) == "string" then s.artist else "",
+        album = if type(s.album) == "string" then s.album else "",
+        app = app,
+        bundle = bundle,
+        artwork = artwork,
+        playing = playing,
+        shuffle = shuffle,
         repeatMode = repeatMode,
         repeating = repeatMode == "one" or repeatMode == "all",
-        playSymbol = if playing.playing then "pause.fill" else "play.fill",
+        playSymbol = if playing then "pause.fill" else "play.fill",
         repeatSymbol = if repeatMode == "one" then "repeat.1" else "repeat",
         toggle = "media toggle",
         previous = "media previous",
@@ -45,20 +82,34 @@ local function model(ctx, compact: boolean?)
     if compact then
         return m
     end
-    local duration = playing.duration
+    local duration
+    if s.live == true then
+        duration = math.huge
+    else
+        local d = tonumber(s.duration)
+        if d and d > 0 and d ~= math.huge and d == d then
+            duration = d
+        end
+    end
     -- Livestreams report duration=inf (and often no isPlaying/elapsed).
     -- Treat non-finite duration as live: no slider/seek, show a LIVE row.
     local finiteDuration = duration and duration > 0 and duration ~= math.huge and duration == duration
     m.isLive = duration == math.huge
-    local position = playing.elapsed or 0
-    if playing.playing and finiteDuration then
-        position += math.max(0, ctx.data.seconds - playing.sampledAt) * playing.rate
+    local sampledAt = tonumber(s.sampledAt) or tonumber(s.ts) or (ctx.data.seconds or os.time())
+    local rate = tonumber(s.rate)
+    if not rate or rate ~= rate or rate == math.huge or rate == -math.huge then
+        rate = if playing then 1 else 0
+    end
+    local elapsed = tonumber(s.elapsed)
+    local position = if elapsed and elapsed == elapsed then elapsed else 0
+    if playing and finiteDuration then
+        position += math.max(0, (ctx.data.seconds or sampledAt) - sampledAt) * rate
     end
     m.position = math.max(0, position)
     if finiteDuration then
         m.position = math.min(m.position, duration)
     end
-    if finiteDuration and playing.elapsed ~= nil then
+    if finiteDuration and elapsed ~= nil then
         m.duration = duration
         m.fraction = m.position / duration
         m.elapsedText = clock(m.position)

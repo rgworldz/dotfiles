@@ -7,19 +7,48 @@
 
 local look = require("../lib/look")
 
-local function model(ctx)
-    local playing = ctx.data.media
-    if not playing or playing.title == "" then
+local STALE_AFTER = 45
+
+-- Data comes from the `media_state` shell var published by poll.py, not from
+-- ctx.data.media: reading the host media feed starts OmniWM's Now Playing
+-- adapter, which aborts on non-finite MediaRemote numbers (inf duration on
+-- livestreams). poll.py sanitises them before JSON.
+local function readState(ctx)
+    local vars = ctx.data.vars
+    local raw = vars and vars.media_state
+    if type(raw) ~= "string" or raw == "" then
         return nil
     end
+    local ok, value = pcall(json.decode, raw)
+    if not ok or type(value) ~= "table" then
+        return nil
+    end
+    local now = ctx.data.seconds or os.time()
+    local ts = tonumber(value.ts) or 0
+    if ts <= 0 or now - ts > STALE_AFTER then
+        return nil
+    end
+    return value
+end
+
+local function model(ctx)
+    local s = readState(ctx)
+    if not s or type(s.title) ~= "string" or s.title == "" then
+        return nil
+    end
+    local playing = s.playing == true
+    local artwork = s.artwork
+    if type(artwork) ~= "string" or artwork == "" then
+        artwork = nil
+    end
     return {
-        title = playing.title,
-        artist = playing.artist,
-        album = playing.album,
-        artwork = playing.artwork,
-        bundle = playing.bundle,
-        playing = playing.playing,
-        playSymbol = if playing.playing then "pause.fill" else "play.fill",
+        title = s.title,
+        artist = if type(s.artist) == "string" then s.artist else "",
+        album = if type(s.album) == "string" then s.album else "",
+        artwork = artwork,
+        bundle = if type(s.bundle) == "string" then s.bundle else "",
+        playing = playing,
+        playSymbol = if playing then "pause.fill" else "play.fill",
         toggle = "media toggle",
         previous = "media previous",
         next = "media next",
