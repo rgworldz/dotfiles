@@ -1,8 +1,8 @@
 {
-  "name": "Sumi Blood Red",
-  "summary": "Sumi, bled into blood red.",
+  "name": "Mahsuri",
+  "summary": "Mahsuri's white blood, the naga's red moon.",
   "author": "RG8",
-  "tags": ["dark", "red", "blood", "sumi", "monochrome"],
+  "tags": ["dark", "red", "blood", "mahsuri", "langkawi", "naga", "monochrome"],
   "dark": {
     "colors": {
       "background": "#090202",
@@ -32,9 +32,9 @@
     "iconStyle": "tinted",
     "iconTint": "accent",
     "wallpapers": [
-      { "file": "wallpapers/dark-3.jpg", "attribution": "Recolored from the user's current desktop wallpaper (2-dragon.webp)" },
-      { "file": "wallpapers/dark-1.jpg", "attribution": "Recolored from the user's current desktop wallpaper (2-dragon.webp)" },
-      { "file": "wallpapers/dark-2.jpg", "attribution": "Recolored from the user's current desktop wallpaper (2-dragon.webp)" }
+      { "file": "wallpapers/dark-1.jpg", "attribution": "Original sumi-e artwork: the Langkawi naga coiled around a blood-red moon, inspired by the Mahsuri legend" },
+      { "file": "wallpapers/dark-2.jpg", "attribution": "Original sumi-e artwork: the naga, guardian serpent of the Langkawi islands (ular besar)" },
+      { "file": "wallpapers/dark-3.jpg", "attribution": "Original sumi-e artwork: Mahsuri's keris and the white drop of her innocence" }
     ]
   }
 }

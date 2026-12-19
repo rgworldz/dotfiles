@@ -1,9 +1,9 @@
 <!-- Made with Scene's Theme Maker. Scene writes this file again when you export the theme. -->
-# Sumi Blood Red
+# Mahsuri
 
-Sumi, bled into blood red.
+Mahsuri's white blood, the naga's red moon.
 
-![Sumi Blood Red](wallpapers/dark-1.jpg)
+![Mahsuri](wallpapers/dark-1.jpg)
 
 A theme for [Scene](https://github.com/InsaneArts/Scene), the Mac app that gives the desktop, terminals, and code editors one theme in one step.
 
@@ -18,6 +18,6 @@ In Scene, choose **Add Theme → Install from GitHub…**, and paste the address
 ## Credits
 
 - Theme: RG8.
-- `wallpapers/dark-1.jpg`: Recolored from the user's current desktop wallpaper (2-dragon.webp).
-- `wallpapers/dark-2.jpg`: Recolored from the user's current desktop wallpaper (2-dragon.webp).
-- `wallpapers/dark-3.jpg`: Recolored from the user's current desktop wallpaper (2-dragon.webp).
+- `wallpapers/dark-1.jpg`: Original sumi-e artwork: the Langkawi naga coiled around a blood-red moon, inspired by the Mahsuri legend.
+- `wallpapers/dark-2.jpg`: Original sumi-e artwork: the naga, guardian serpent of the Langkawi islands (ular besar).
+- `wallpapers/dark-3.jpg`: Original sumi-e artwork: Mahsuri's keris and the white drop of her innocence.
