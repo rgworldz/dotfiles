@@ -11,3 +11,6 @@ omniwm/.config/omniwm/shell/**/.backups/
 
 # Python caches
 __pycache__/
+
+# Agent screenshots generated inside stow packages
+.freepi/
