@@ -32,9 +32,9 @@
     "iconStyle": "tinted",
     "iconTint": "accent",
     "wallpapers": [
-      { "file": "wallpapers/dark-1.jpg", "attribution": "Recolored from omarchy-sumi-theme backgrounds/2-dragon.webp, the Sumi dragon" },
-      { "file": "wallpapers/dark-2.jpg", "attribution": "Recolored from omarchy-sumi-theme backgrounds/2-dragon.webp, ember variant" },
-      { "file": "wallpapers/dark-3.jpg", "attribution": "Recolored from omarchy-sumi-theme backgrounds/2-dragon.webp, dark variant" }
+      { "file": "wallpapers/dark-1.jpg", "attribution": "Recolored from the Mahsuri and Dragon artwork (crimson)" },
+      { "file": "wallpapers/dark-2.jpg", "attribution": "Recolored from the Mahsuri and Dragon artwork (ember)" },
+      { "file": "wallpapers/dark-3.jpg", "attribution": "Recolored from the Mahsuri and Dragon artwork (dark)" }
     ]
   }
 }

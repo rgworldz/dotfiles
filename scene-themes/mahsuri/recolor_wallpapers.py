@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Recolor the Sumi dragon wallpaper (art/2-dragon.webp, from
-omarchy-sumi-theme) into three quiet blood-red variants for the Mahsuri
-Scene theme. Same approach as the Sumi theme itself: one simple image,
-one monochrome palette, ramped from near-black to pale ember.
+"""Build the three Mahsuri wallpapers from one source image:
+art/mahsuri-and-dragon.jpeg (the user's Mahsuri and Dragon artwork, copied
+from ~/Pictures).
+
+The image is desaturated to luminance and mapped through three blood-red
+ramps, the same way the Sumi dragon wallpaper was turned into the earlier
+Sumi theme variants: one quiet source, three tonal moods.
 
 Run from this folder:  python3 recolor_wallpapers.py
 """
@@ -12,36 +15,26 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
-SRC = Path(__file__).resolve().parent / "art" / "2-dragon.webp"
-OUT = Path(__file__).resolve().parent / "wallpapers"
+HERE = Path(__file__).resolve().parent
+SRC = HERE / "art" / "mahsuri-and-dragon.jpeg"
+OUT = HERE / "wallpapers"
+SIZE = (6144, 3456)
 
 RAMP = [
-    (0.00, (4, 0, 0)),
-    (0.10, (22, 1, 2)),
-    (0.25, (64, 3, 4)),
-    (0.45, (126, 6, 9)),
-    (0.65, (184, 12, 17)),
-    (0.82, (224, 36, 42)),
+    (0.00, (4, 0, 0)), (0.10, (22, 1, 2)), (0.25, (64, 3, 4)),
+    (0.45, (126, 6, 9)), (0.65, (184, 12, 17)), (0.82, (224, 36, 42)),
     (1.00, (255, 214, 205)),
 ]
 
 RAMP_EMBER = [
-    (0.00, (5, 0, 0)),
-    (0.10, (28, 1, 1)),
-    (0.25, (78, 4, 3)),
-    (0.45, (146, 9, 8)),
-    (0.65, (205, 22, 18)),
-    (0.82, (240, 58, 42)),
+    (0.00, (5, 0, 0)), (0.10, (28, 1, 1)), (0.25, (78, 4, 3)),
+    (0.45, (146, 9, 8)), (0.65, (205, 22, 18)), (0.82, (240, 58, 42)),
     (1.00, (255, 224, 205)),
 ]
 
 RAMP_DARK = [
-    (0.00, (2, 0, 0)),
-    (0.12, (14, 0, 1)),
-    (0.28, (44, 2, 3)),
-    (0.48, (96, 4, 6)),
-    (0.68, (156, 9, 13)),
-    (0.85, (208, 24, 30)),
+    (0.00, (2, 0, 0)), (0.12, (14, 0, 1)), (0.28, (44, 2, 3)),
+    (0.48, (96, 4, 6)), (0.68, (156, 9, 13)), (0.85, (208, 24, 30)),
     (1.00, (255, 196, 186)),
 ]
 
@@ -64,19 +57,17 @@ def s_curve(lum: np.ndarray, amount: float) -> np.ndarray:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    img = Image.open(SRC).convert("RGB")
+    img = Image.open(SRC).convert("RGB").resize(SIZE, Image.LANCZOS)
     lum = np.asarray(ImageOps.grayscale(img), dtype=np.float32) / 255.0
-
-    # Gentle contrast lift so the dragon's dark forms stay readable in red.
     lum = s_curve(lum, 0.25)
 
     variants = [
         ("dark-1.jpg", RAMP, 1.05),
         ("dark-2.jpg", RAMP_EMBER, 0.90),
-        ("dark-3.jpg", RAMP_DARK, 1.35),
+        ("dark-3.jpg", RAMP_DARK, 1.10),
     ]
     for name, ramp, gamma in variants:
-        out = Image.fromarray(recolor(lum, ramp, gamma), mode="RGB")
+        out = Image.fromarray(recolor(lum, ramp, gamma), "RGB")
         path = OUT / name
         out.save(path, quality=92, subsampling=0, optimize=True)
         print(name, out.size, f"{path.stat().st_size / 1e6:.1f} MB")

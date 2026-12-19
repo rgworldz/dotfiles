@@ -18,6 +18,6 @@ In Scene, choose **Add Theme → Install from GitHub…**, and paste the address
 ## Credits
 
 - Theme: RG8.
-- `wallpapers/dark-1.jpg`: Recolored from omarchy-sumi-theme backgrounds/2-dragon.webp, the Sumi dragon.
-- `wallpapers/dark-2.jpg`: Recolored from omarchy-sumi-theme backgrounds/2-dragon.webp, ember variant.
-- `wallpapers/dark-3.jpg`: Recolored from omarchy-sumi-theme backgrounds/2-dragon.webp, dark variant.
+- `wallpapers/dark-1.jpg`: Recolored from the Mahsuri and Dragon artwork (crimson).
+- `wallpapers/dark-2.jpg`: Recolored from the Mahsuri and Dragon artwork (ember).
+- `wallpapers/dark-3.jpg`: Recolored from the Mahsuri and Dragon artwork (dark).
