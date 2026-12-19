@@ -254,15 +254,6 @@ static BOOL loadMediaRemote(void) {
     return gGetInfo != NULL;
 }
 
-static void configureArtwork(int argc, char **argv, int index) {
-    if (argc > index && argv[index][0]) {
-        gArtDir = [NSString stringWithUTF8String:argv[index]];
-    }
-    if (argc > index + 1 && argv[index + 1][0]) {
-        gArtRel = [NSString stringWithUTF8String:argv[index + 1]];
-    }
-}
-
 static int runWatch(void) {
     gQueue = dispatch_queue_create("com.rg8.omniwm.media-helper", DISPATCH_QUEUE_SERIAL);
     if (!loadMediaRemote()) {
@@ -381,29 +372,36 @@ static int runSelftest(void) {
     return 0;
 }
 
-int main(int argc, char **argv) {
+// Entry point for np_worker.pl (DynaLoader). MediaRemote only returns now
+// playing info to platform-signed processes, so this dylib must run inside
+// /usr/bin/perl rather than its own binary. Mode and args come from env:
+//   NP_MODE=watch|state|cmd|selftest
+//   NP_ART_DIR, NP_ART_REL, NP_CMD, NP_CMD_ARG
+__attribute__((visibility("default")))
+int np_main(void *cv) {
+    (void)cv;
     @autoreleasepool {
-        if (argc < 2) {
-            fprintf(stderr, "usage: np-helper <watch|state|cmd|selftest> ...\n");
-            return 2;
-        }
-        const char *mode = argv[1];
-        if (strcmp(mode, "watch") == 0) {
-            configureArtwork(argc, argv, 2);
+        NSDictionary *env = [[NSProcessInfo processInfo] environment];
+        NSString *mode = env[@"NP_MODE"] ?: @"state";
+        NSString *dir = env[@"NP_ART_DIR"];
+        NSString *rel = env[@"NP_ART_REL"];
+        if (dir.length) gArtDir = dir;
+        if (rel.length) gArtRel = rel;
+        if ([mode isEqualToString:@"watch"]) {
             return runWatch();
         }
-        if (strcmp(mode, "state") == 0) {
-            configureArtwork(argc, argv, 2);
+        if ([mode isEqualToString:@"state"]) {
             return runState();
         }
-        if (strcmp(mode, "cmd") == 0) {
-            if (argc < 3) return 2;
-            return runCommand(argv[2], argc > 3 ? argv[3] : NULL);
+        if ([mode isEqualToString:@"cmd"]) {
+            NSString *cmd = env[@"NP_CMD"] ?: @"";
+            NSString *arg = env[@"NP_CMD_ARG"];
+            return runCommand(cmd.UTF8String, arg.length ? arg.UTF8String : NULL);
         }
-        if (strcmp(mode, "selftest") == 0) {
+        if ([mode isEqualToString:@"selftest"]) {
             return runSelftest();
         }
-        fprintf(stderr, "unknown mode: %s\n", mode);
+        fprintf(stderr, "unknown mode: %s\n", mode.UTF8String);
         return 2;
     }
 }

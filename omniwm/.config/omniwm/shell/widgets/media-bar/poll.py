@@ -11,6 +11,12 @@ cannot read files:
 
   omniwmctl shell set media_state '{"ts":...,"playing":...,"title":...}'
 
+MediaRemote only returns now-playing info to platform-signed processes, so
+np_helper.m is compiled as a dylib and loaded inside /usr/bin/perl via
+np_worker.pl (DynaLoader), the same mechanism OmniWM's own adapter uses. A
+standalone helper runs with entitlements=0 and every query fails with
+"Could not find the specified now playing client".
+
 The custom widgets read ctx.data.vars.media_state and never touch
 ctx.data.media, so the host no longer starts the crashing adapter at all.
 Widgets cannot spawn shell commands (omniwm.run only accepts omniwmctl/shell
@@ -38,8 +44,10 @@ import time
 VAR = "media_state"
 HERE = os.path.dirname(os.path.abspath(__file__))
 HELPER_SRC = os.path.join(HERE, "np_helper.m")
+WORKER = os.path.join(HERE, "np_worker.pl")
+PERL = "/usr/bin/perl"
 STATE_DIR = os.path.expanduser("~/.local/state/omniwm/media")
-HELPER = os.path.join(STATE_DIR, "np-helper")
+LIB = os.path.join(STATE_DIR, "libnp-helper.dylib")
 LOCK = os.path.join(STATE_DIR, "poll.lock")
 LOG = os.path.join(STATE_DIR, "helper.log")
 ART_DIR = os.path.expanduser("~/.config/omniwm/shell/media-artwork")
@@ -58,28 +66,29 @@ def find_ctl():
 
 def ensure_helper():
     os.makedirs(STATE_DIR, exist_ok=True)
-    if not os.path.isfile(HELPER_SRC):
-        print(f"missing helper source: {HELPER_SRC}", file=sys.stderr)
-        return False
+    for path in (HELPER_SRC, WORKER, PERL):
+        if not os.path.isfile(path):
+            print(f"missing {path}", file=sys.stderr)
+            return False
     try:
-        if os.path.getmtime(HELPER) >= os.path.getmtime(HELPER_SRC):
+        if os.path.getmtime(LIB) >= os.path.getmtime(HELPER_SRC):
             return True
     except OSError:
         pass
     compilers = [["clang"], ["xcrun", "clang"]]
-    tmp = HELPER + ".tmp"
+    tmp = LIB + ".tmp"
     last = ""
     for compiler in compilers:
-        cmd = compiler + ["-O2", "-fobjc-arc", "-framework", "Foundation",
-                          "-framework", "AppKit", "-o", tmp, HELPER_SRC]
+        cmd = compiler + ["-dynamiclib", "-O2", "-fobjc-arc",
+                          "-framework", "Foundation", "-framework", "AppKit",
+                          "-o", tmp, HELPER_SRC]
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
         except (OSError, subprocess.TimeoutExpired) as exc:
             last = str(exc)
             continue
         if result.returncode == 0:
-            os.chmod(tmp, 0o755)
-            os.replace(tmp, HELPER)
+            os.replace(tmp, LIB)
             return True
         last = (result.stderr or result.stdout or "").strip()
     print(f"could not compile {HELPER_SRC}: {last}", file=sys.stderr)
@@ -100,8 +109,22 @@ def publish(state):
     return result.returncode == 0
 
 
+def worker_env(mode, **extra):
+    env = dict(os.environ)
+    env["NP_MODE"] = mode
+    env["NP_ART_DIR"] = ART_DIR
+    env["NP_ART_REL"] = ART_REL
+    for key, value in extra.items():
+        if value is None:
+            env.pop(key, None)
+        else:
+            env[key] = str(value)
+    return env
+
+
 def helper_state():
-    result = subprocess.run([HELPER, "state", ART_DIR, ART_REL],
+    result = subprocess.run([PERL, WORKER, LIB],
+                            env=worker_env("state"),
                             capture_output=True, text=True, timeout=8)
     lines = (result.stdout or "").strip().splitlines()
     return lines[-1] if lines else ""
@@ -110,11 +133,10 @@ def helper_state():
 def run_cmd(name, arg):
     if not ensure_helper():
         return 2
-    argv = [HELPER, "cmd", name]
-    if arg is not None:
-        argv.append(str(arg))
+    env = worker_env("cmd", NP_CMD=name, NP_CMD_ARG=arg)
     try:
-        return subprocess.run(argv, timeout=8).returncode
+        result = subprocess.run([PERL, WORKER, LIB], env=env, timeout=8)
+        return 0 if result.returncode == 0 else 2
     except (OSError, subprocess.TimeoutExpired) as exc:
         print(f"media command failed: {exc}", file=sys.stderr)
         return 2
@@ -148,7 +170,8 @@ def loop():
             log = subprocess.DEVNULL
         try:
             proc = subprocess.Popen(
-                [HELPER, "watch", ART_DIR, ART_REL],
+                [PERL, WORKER, LIB],
+                env=worker_env("watch"),
                 stdout=subprocess.PIPE, stderr=log, text=True, bufsize=1)
         except OSError as exc:
             print(f"helper launch failed: {exc}", file=sys.stderr)

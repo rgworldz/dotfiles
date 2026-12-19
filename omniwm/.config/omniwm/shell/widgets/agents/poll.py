@@ -703,7 +703,14 @@ def darwin_commands(collectors=None):
         if libproc.proc_pidpath(pid, pathbuf, 4096) <= 0:
             continue
         path = pathbuf.value.decode("utf-8", "ignore")
-        if os.path.basename(path) not in names:
+        base = os.path.basename(path)
+        # Harness CLIs may be scripts launched through an interpreter
+        # (node/python/...); proc_pidpath then names the interpreter, not
+        # the harness, so also read argv for interpreter processes and let
+        # classify_commands match on argv[0].
+        is_interpreter = (base == "node" or base.startswith("python")
+                          or base in ("deno", "bun", "ruby", "perl"))
+        if base not in names and not is_interpreter:
             continue
         argv = _darwin_argv(ctypes, libproc, libc, pid)
         if argv:
@@ -841,7 +848,15 @@ def get_ps(fixture=None):
 
 
 def publish(state):
+    # launchd gives a minimal PATH (/usr/bin:/bin:/usr/sbin:/sbin), so
+    # shutil.which misses Homebrew installs; fall back to known locations.
     ctl = shutil.which("omniwmctl")
+    if not ctl:
+        for candidate in ("/opt/homebrew/bin/omniwmctl",
+                          "/usr/local/bin/omniwmctl"):
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                ctl = candidate
+                break
     if not ctl:
         print("omniwmctl not on PATH; cannot publish", file=sys.stderr)
         return False

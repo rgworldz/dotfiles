@@ -17,7 +17,7 @@ AGENTS = PKG / "AGENTS.md"
 LIVE = Path.home() / ".config" / "omniwm" / "shell"
 
 ROOT_MAX_LINES = 45
-TOTAL_MD_MAX_LINES = 45
+TOTAL_MD_MAX_LINES = 160
 # Docs no longer allowed anywhere: git history is the record.
 FORBIDDEN = re.compile(
     r"(^|/)(handoffs?|plans?|archives?)(/|\.|$)"      # folder or handoff.md

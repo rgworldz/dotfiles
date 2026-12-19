@@ -40,3 +40,6 @@ and component shell commands.
   per glass, because the host uses only the first mask shape.
 - Spectrum needs System Audio Recording permission for OmniWM; without it bars
   rest at inset height.
+
+## Rollback
+Media tracker rollback steps: `omniwm/.config/omniwm/shell/widgets/media-bar/ROLLBACK.md`.
