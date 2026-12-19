@@ -18,6 +18,6 @@ In Scene, choose **Add Theme → Install from GitHub…**, and paste the address
 ## Credits
 
 - Theme: RG8.
-- `wallpapers/dark-1.jpg`: Original sumi-e artwork: the Langkawi naga coiled around a blood-red moon, inspired by the Mahsuri legend.
-- `wallpapers/dark-2.jpg`: Original sumi-e artwork: the naga, guardian serpent of the Langkawi islands (ular besar).
-- `wallpapers/dark-3.jpg`: Original sumi-e artwork: Mahsuri's keris and the white drop of her innocence.
+- `wallpapers/dark-1.jpg`: Recolored from omarchy-sumi-theme backgrounds/2-dragon.webp, the Sumi dragon.
+- `wallpapers/dark-2.jpg`: Recolored from omarchy-sumi-theme backgrounds/2-dragon.webp, ember variant.
+- `wallpapers/dark-3.jpg`: Recolored from omarchy-sumi-theme backgrounds/2-dragon.webp, dark variant.

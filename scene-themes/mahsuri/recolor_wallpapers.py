@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-"""Turn the three Mahsuri / Langkawi naga source artworks in art/ into the
-dark blood-red wallpapers of the Mahsuri Scene theme (3840x2160).
-
-- art/mahsuri-dragon-moon*.jpg : ink-on-paper -> high-pass ink extraction so
-  only brush lines and the red moon glow, paper falls to near-black.
-- art/mahsuri-naga*.jpg and art/mahsuri-keris*.jpg are already dark art ->
-  luminance mapped straight through the red ramp.
+"""Recolor the Sumi dragon wallpaper (art/2-dragon.webp, from
+omarchy-sumi-theme) into three quiet blood-red variants for the Mahsuri
+Scene theme. Same approach as the Sumi theme itself: one simple image,
+one monochrome palette, ramped from near-black to pale ember.
 
 Run from this folder:  python3 recolor_wallpapers.py
 """
@@ -13,33 +10,44 @@ Run from this folder:  python3 recolor_wallpapers.py
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageOps
 
-HERE = Path(__file__).resolve().parent
-ART = HERE / "art"
-OUT = HERE / "wallpapers"
-SIZE = (3840, 2160)
+SRC = Path(__file__).resolve().parent / "art" / "2-dragon.webp"
+OUT = Path(__file__).resolve().parent / "wallpapers"
 
-RAMPS = {
-    "crimson": [
-        (0.00, (4, 0, 0)), (0.10, (18, 1, 2)), (0.25, (58, 3, 4)),
-        (0.45, (116, 5, 8)), (0.65, (170, 10, 15)), (0.82, (210, 26, 32)),
-        (1.00, (240, 96, 90)),
-    ],
-    "ember": [
-        (0.00, (5, 0, 0)), (0.10, (28, 1, 1)), (0.25, (78, 4, 3)),
-        (0.45, (146, 9, 8)), (0.65, (205, 22, 18)), (0.82, (238, 56, 40)),
-        (1.00, (252, 150, 120)),
-    ],
-    "dark": [
-        (0.00, (2, 0, 0)), (0.12, (14, 0, 1)), (0.28, (42, 2, 3)),
-        (0.48, (92, 4, 6)), (0.68, (150, 9, 13)), (0.85, (200, 22, 28)),
-        (1.00, (232, 84, 80)),
-    ],
-}
+RAMP = [
+    (0.00, (4, 0, 0)),
+    (0.10, (22, 1, 2)),
+    (0.25, (64, 3, 4)),
+    (0.45, (126, 6, 9)),
+    (0.65, (184, 12, 17)),
+    (0.82, (224, 36, 42)),
+    (1.00, (255, 214, 205)),
+]
+
+RAMP_EMBER = [
+    (0.00, (5, 0, 0)),
+    (0.10, (28, 1, 1)),
+    (0.25, (78, 4, 3)),
+    (0.45, (146, 9, 8)),
+    (0.65, (205, 22, 18)),
+    (0.82, (240, 58, 42)),
+    (1.00, (255, 224, 205)),
+]
+
+RAMP_DARK = [
+    (0.00, (2, 0, 0)),
+    (0.12, (14, 0, 1)),
+    (0.28, (44, 2, 3)),
+    (0.48, (96, 4, 6)),
+    (0.68, (156, 9, 13)),
+    (0.85, (208, 24, 30)),
+    (1.00, (255, 196, 186)),
+]
 
 
-def recolor(t: np.ndarray, ramp) -> np.ndarray:
+def recolor(lum: np.ndarray, ramp, gamma: float) -> np.ndarray:
+    t = np.clip(lum, 0.0, 1.0) ** gamma
     stops = np.array([p for p, _ in ramp], dtype=np.float32)
     cols = np.array([c for _, c in ramp], dtype=np.float32)
     out = np.zeros(t.shape + (3,), dtype=np.float32)
@@ -48,50 +56,30 @@ def recolor(t: np.ndarray, ramp) -> np.ndarray:
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
-def load(prefix: str) -> np.ndarray:
-    src = sorted(ART.glob(prefix + "*.jpg"))[0]
-    img = Image.open(src).convert("RGB").resize(SIZE, Image.LANCZOS)
-    return np.asarray(img, dtype=np.float32) / 255.0
-
-
-def luma(a: np.ndarray) -> np.ndarray:
-    return 0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2]
-
-
-def ink_on_paper(a: np.ndarray, gamma: float, red_k: float, cap: float) -> np.ndarray:
-    """Ink-on-paper art: glow the dark brush marks and the red moon only."""
-    l = luma(a)
-    gray = Image.fromarray((l * 255).astype(np.uint8))
-    blur = np.asarray(gray.filter(ImageFilter.GaussianBlur(55)), dtype=np.float32) / 255.0
-    ink = np.clip((blur - l) * 3.2 + 0.02, 0, 1)
-    redness = np.clip((a[..., 0] - np.maximum(a[..., 1], a[..., 2])) * 1.8, 0, 1)
-    t = np.clip(ink + redness * red_k, 0, cap) ** gamma
-    return t
-
-
-def dark_art(a: np.ndarray, scale: float, gamma: float, cap: float = 0.85) -> np.ndarray:
-    """Already dark art: stretch the luminance through the ramp."""
-    return np.clip(luma(a) * scale, 0, cap) ** gamma
+def s_curve(lum: np.ndarray, amount: float) -> np.ndarray:
+    x = np.clip(lum, 0.0, 1.0)
+    smooth = x * x * (3.0 - 2.0 * x)
+    return x * (1.0 - amount) + smooth * amount
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    jobs = [
-        ("dark-1.jpg", "mahsuri-dragon-moon", ink_on_paper,
-         dict(gamma=1.15, red_k=0.38, cap=0.80), "crimson"),
-        ("dark-2.jpg", "mahsuri-naga", dark_art,
-         dict(scale=1.6, gamma=1.15), "ember"),
-        ("dark-3.jpg", "mahsuri-keris", dark_art,
-         dict(scale=1.4, gamma=1.20), "dark"),
+    img = Image.open(SRC).convert("RGB")
+    lum = np.asarray(ImageOps.grayscale(img), dtype=np.float32) / 255.0
+
+    # Gentle contrast lift so the dragon's dark forms stay readable in red.
+    lum = s_curve(lum, 0.25)
+
+    variants = [
+        ("dark-1.jpg", RAMP, 1.05),
+        ("dark-2.jpg", RAMP_EMBER, 0.90),
+        ("dark-3.jpg", RAMP_DARK, 1.35),
     ]
-    for name, prefix, fn, kw, ramp in jobs:
-        a = load(prefix)
-        t = fn(a, **kw)
-        img = Image.fromarray(recolor(t, RAMPS[ramp]), "RGB")
-        img = img.filter(ImageFilter.UnsharpMask(radius=2, percent=35, threshold=2))
-        dst = OUT / name
-        img.save(dst, quality=92, subsampling=0, optimize=True)
-        print(f"{name} <- {prefix} [{ramp}] mean={t.mean():.3f} {dst.stat().st_size / 1e6:.1f} MB")
+    for name, ramp, gamma in variants:
+        out = Image.fromarray(recolor(lum, ramp, gamma), mode="RGB")
+        path = OUT / name
+        out.save(path, quality=92, subsampling=0, optimize=True)
+        print(name, out.size, f"{path.stat().st_size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":
