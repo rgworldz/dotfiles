@@ -1,0 +1,40 @@
+{
+  "name": "Sumi Blood Red",
+  "summary": "Sumi, bled into blood red.",
+  "author": "RG8",
+  "tags": ["dark", "red", "blood", "sumi", "monochrome"],
+  "dark": {
+    "colors": {
+      "background": "#090202",
+      "dark_background": "#040101",
+      "lighter_background": "#1c0707",
+      "foreground": "#ecdcd9",
+      "dark_foreground": "#b69491",
+      "bright_foreground": "#fff2ef",
+      "muted": "#7a4d4c",
+      "selection": "#481010",
+      "accent": "#d02028",
+      "red": "#ff5c5c",
+      "orange": "#ff8468",
+      "yellow": "#efb39c",
+      "green": "#c98f82",
+      "cyan": "#bf8b95",
+      "blue": "#b48f9c",
+      "magenta": "#e08a9a",
+      "bright_red": "#ff7373",
+      "bright_yellow": "#ffc7b0",
+      "bright_green": "#e8b0a4",
+      "bright_cyan": "#d9a3ac",
+      "bright_blue": "#cfa5b4",
+      "bright_magenta": "#f0a3b3"
+    },
+    "accentColor": "red",
+    "iconStyle": "tinted",
+    "iconTint": "accent",
+    "wallpapers": [
+      { "file": "wallpapers/dark-3.jpg", "attribution": "Recolored from the user's current desktop wallpaper (2-dragon.webp)" },
+      { "file": "wallpapers/dark-1.jpg", "attribution": "Recolored from the user's current desktop wallpaper (2-dragon.webp)" },
+      { "file": "wallpapers/dark-2.jpg", "attribution": "Recolored from the user's current desktop wallpaper (2-dragon.webp)" }
+    ]
+  }
+}

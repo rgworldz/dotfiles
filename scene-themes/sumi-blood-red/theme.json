@@ -1,0 +1,133 @@
+{
+  "assets" : [
+    {
+      "attribution" : "Recolored from the user's current desktop wallpaper (2-dragon.webp)",
+      "file" : "wallpapers\/dark-1.jpg",
+      "license" : "NOASSERTION"
+    },
+    {
+      "attribution" : "Recolored from the user's current desktop wallpaper (2-dragon.webp)",
+      "file" : "wallpapers\/dark-2.jpg",
+      "license" : "NOASSERTION"
+    },
+    {
+      "attribution" : "Recolored from the user's current desktop wallpaper (2-dragon.webp)",
+      "file" : "wallpapers\/dark-3.jpg",
+      "license" : "NOASSERTION"
+    }
+  ],
+  "authors" : [
+    {
+      "name" : "RG8"
+    }
+  ],
+  "format" : 1,
+  "id" : "rg8\/sumi-blood-red",
+  "license" : "MIT",
+  "name" : "Sumi Blood Red",
+  "summary" : "Sumi, bled into blood red.",
+  "tags" : [
+    "dark",
+    "red",
+    "blood",
+    "sumi",
+    "monochrome"
+  ],
+  "variants" : {
+    "dark" : {
+      "palette" : {
+        "accent" : "#d02028",
+        "background" : "#090202",
+        "border" : "#7a4d4c",
+        "currentLine" : "#130505",
+        "cursor" : "#fff2ef",
+        "error" : "#ff5c5c",
+        "foreground" : "#ecdcd9",
+        "info" : "#b48f9c",
+        "muted" : "#b69491",
+        "overlay" : "#1c0707",
+        "search" : "#4e3730",
+        "selection" : "#481010",
+        "success" : "#c98f82",
+        "surface" : "#040101",
+        "warning" : "#efb39c"
+      },
+      "syntax" : {
+        "added" : "#c98f82",
+        "attribute" : {
+          "color" : "#bf8b95",
+          "italic" : true
+        },
+        "builtin" : "#bf8b95",
+        "changed" : "#efb39c",
+        "comment" : {
+          "color" : "#b69491",
+          "italic" : true
+        },
+        "constant" : "#ff8468",
+        "escape" : "#f0a3b3",
+        "function" : "#b48f9c",
+        "keyword" : "#f0a3b3",
+        "number" : "#ff8468",
+        "operator" : "#cfa5b4",
+        "parameter" : {
+          "color" : "#bf8b95",
+          "italic" : true
+        },
+        "property" : "#bf8b95",
+        "punctuation" : "#b69491",
+        "removed" : "#ff5c5c",
+        "string" : "#c98f82",
+        "tag" : "#ff5c5c",
+        "type" : "#efb39c",
+        "variable" : "#ecdcd9"
+      },
+      "system" : {
+        "accentColor" : "red",
+        "iconStyle" : "tinted",
+        "iconTint" : "accent"
+      },
+      "terminal" : {
+        "ansi" : {
+          "black" : "#090202",
+          "blue" : "#b48f9c",
+          "brightBlack" : "#7a4d4c",
+          "brightBlue" : "#cfa5b4",
+          "brightCyan" : "#d9a3ac",
+          "brightGreen" : "#e8b0a4",
+          "brightMagenta" : "#f0a3b3",
+          "brightRed" : "#ff7373",
+          "brightWhite" : "#fff2ef",
+          "brightYellow" : "#ffc7b0",
+          "cyan" : "#bf8b95",
+          "green" : "#c98f82",
+          "magenta" : "#e08a9a",
+          "red" : "#ff5c5c",
+          "white" : "#ecdcd9",
+          "yellow" : "#efb39c"
+        },
+        "background" : "@background",
+        "cursor" : "@cursor",
+        "cursorText" : "@background",
+        "foreground" : "@foreground",
+        "selectionBackground" : "@selection",
+        "selectionForeground" : "#fff2ef"
+      },
+      "wallpapers" : [
+        {
+          "file" : "wallpapers\/dark-1.jpg",
+          "fit" : "fill"
+        },
+        {
+          "file" : "wallpapers\/dark-2.jpg",
+          "fit" : "fill"
+        },
+        {
+          "file" : "wallpapers\/dark-3.jpg",
+          "fit" : "fill"
+        }
+      ]
+    }
+  },
+  "version" : "1.0.0"
+}

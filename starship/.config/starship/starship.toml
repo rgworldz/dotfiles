@@ -24,16 +24,16 @@ $time\
 \n$character"""
 
 [palettes.scene]
-accent_cyan = "#14dfe0"
-accent_green = "#81dd85"
-accent_pink = "#e491e9"
-accent_coral = "#fe8b7f"
-ink_dark = "#1e0e33"
-muted_fg = "#e1d1e4"
-pill_dir = "#fe6ab9"
-pill_vcs = "#39294c"
-pill_lang = "#2e1e41"
-pill_time = "#241438"
+accent_cyan = "#bf8b95"
+accent_green = "#c98f82"
+accent_pink = "#e08a9a"
+accent_coral = "#ff5c5c"
+ink_dark = "#090202"
+muted_fg = "#ecdcd9"
+pill_dir = "#d02028"
+pill_vcs = "#292120"
+pill_lang = "#1b1313"
+pill_time = "#100908"
 
 [directory]
 style = "bold fg:ink_dark bg:pill_dir"

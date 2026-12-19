@@ -10,9 +10,9 @@ width = 6.0
 
 [borders.color]
 alpha = 1.0
-blue = 0.749019607843
-green = 0.043137254902
-red = 0.709803921569
+blue = 0.156862745098
+green = 0.125490196078
+red = 0.815686274510
 [borders.glow]
 enabled = false
 opacity = 0.6
@@ -24,15 +24,15 @@ enabled = false
 
 [borders.gradient.end]
 alpha = 1.0
-blue = 0.878431372549
-green = 0.764705882353
-red = 0.486274509804
+blue = 0.584313725490
+green = 0.545098039216
+red = 0.749019607843
 
 [borders.gradient.start]
 alpha = 1.0
-blue = 0.749019607843
-green = 0.043137254902
-red = 0.709803921569
+blue = 0.156862745098
+green = 0.125490196078
+red = 0.815686274510
 
 [clipboard]
 historyEnabled = false
@@ -154,29 +154,29 @@ zoom = 1.0
 
 [overview.backdrop]
 alpha = 0.0
-blue = 0.223529411765
-green = 0.043137254902
-red = 0.141176470588
+blue = 0.007843137255
+green = 0.007843137255
+red = 0.035294117647
 
 [overview.windowBorders]
 
 [overview.windowBorders.hovered]
 alpha = 1.0
-blue = 0.749019607843
-green = 0.043137254902
-red = 0.709803921569
+blue = 0.156862745098
+green = 0.125490196078
+red = 0.815686274510
 
 [overview.windowBorders.normal]
 alpha = 0.5
-blue = 0.792156862745
-green = 0.090196078431
-red = 0.172549019608
+blue = 0.298039215686
+green = 0.301960784314
+red = 0.478431372549
 
 [overview.windowBorders.selected]
 alpha = 1.0
-blue = 0.749019607843
-green = 0.043137254902
-red = 0.709803921569
+blue = 0.156862745098
+green = 0.125490196078
+red = 0.815686274510
 
 [quakeTerminal]
 animationDuration = 0.2
