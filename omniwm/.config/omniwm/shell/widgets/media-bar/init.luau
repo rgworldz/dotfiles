@@ -43,6 +43,7 @@ local function model(ctx)
     end
     return {
         title = s.title,
+        app = if type(s.app) == "string" then s.app else "",
         artist = if type(s.artist) == "string" then s.artist else "",
         album = if type(s.album) == "string" then s.album else "",
         artwork = artwork,
@@ -158,6 +159,24 @@ local function findMediaWindow(ctx, m)
     return best
 end
 
+-- Mute command + state for the playing app, from the host audio feed
+-- the volume widget uses (ctx.data.audioApps). The host exposes no
+-- per-tab mute, so this mutes the whole app (e.g. Helium), not just
+-- the YouTube tab; falls back to the bundle id when the feed has no
+-- entry for the app.
+local function appMute(ctx, bundle)
+    local apps = ctx.data.audioApps
+    if type(apps) == "table" then
+        for _, entry in ipairs(apps.apps or {}) do
+            if entry.id == bundle then
+                return { command = "volume app " .. bundle .. " mute",
+                    muted = entry.muted == true }
+            end
+        end
+    end
+    return { command = "volume app " .. bundle .. " mute", muted = false }
+end
+
 function popout(ctx)
     local m = model(ctx)
     if not m then
@@ -188,6 +207,18 @@ function popout(ctx)
         end,
         ui.symbol{ name = "waveform", size = 15,
             color = if avOn then "accent" else "secondaryForeground" } }
+    local muteButton = nil
+    if m.bundle ~= "" then
+        local app = appMute(ctx, m.bundle)
+        local muted = app.muted
+        local label = if m.app ~= "" then m.app else "this app"
+        muteButton = ui.stack{ w = 36, h = 36, radius = 18, align = "center",
+            fill = if muted then "foreground/0.12" else nil, hover = "foreground/0.10",
+            help = if muted then "Unmute " .. label else "Mute " .. label,
+            onClick = app.command,
+            ui.symbol{ name = if muted then "speaker.slash" else "speaker.wave.2", size = 15,
+                color = if muted then "secondaryForeground" else "foreground" } }
+    end
     return look.panel(ctx, { w = look.width + 28,
         look.heading("Media"),
         look.group{ w = look.width,
@@ -202,4 +233,5 @@ function popout(ctx)
                 button("play", m.playSymbol, m.toggle, 1.2, true),
                 button("next", "forward.fill", m.next, 1.2, false),
                 avButton } } })
+                avButton, if muteButton then muteButton else nil } } })
 end
