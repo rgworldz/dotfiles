@@ -106,6 +106,26 @@ function render(ctx)
     return ui.box{ w = 0, h = 0 }
 end
 
+-- Visualizer toggle: mirror store here, flip the strip via absolute
+-- shell trigger (on by default; see audio-visualizer gate).
+local function visualizerOn(ctx): boolean
+    if ctx and ctx.data.vars and ctx.data.vars.av_enabled == "0" then
+        return false
+    end
+    local ok, stored = pcall(function()
+        return omniwm.store.get("avEnabled")
+    end)
+    return not (ok and stored == false)
+end
+
+local function toggleVisualizer(ctx)
+    local on = not visualizerOn(ctx)
+    pcall(function()
+        omniwm.store.set("avEnabled", on)
+    end)
+    omniwm.run("shell trigger audio-visualizer toggle-av " .. (if on then "on" else "off"))
+end
+
 -- Clicking the thumbnail focuses the media app's window (scoring by
 -- focused state + title match). Tab-level activation inside the browser
 -- window isn't reachable: bar-popout omniwm.run() rejects shell strings.
@@ -159,6 +179,15 @@ function popout(ctx)
         help = "Open media app",
         onClick = coverClick,
         coverArt }
+    local avOn = visualizerOn(ctx)
+    local avButton = ui.stack{ w = 36, h = 36, radius = 18, align = "center",
+        fill = if avOn then "foreground/0.12" else nil, hover = "foreground/0.10",
+        help = if avOn then "Audio visualizer on — tap to turn off" else "Audio visualizer off — tap to turn on",
+        onClick = function()
+            toggleVisualizer(ctx)
+        end,
+        ui.symbol{ name = "waveform", size = 15,
+            color = if avOn then "accent" else "secondaryForeground" } }
     return look.panel(ctx, { w = look.width + 28,
         look.heading("Media"),
         look.group{ w = look.width,
@@ -171,5 +200,6 @@ function popout(ctx)
             ui.row{ gap = 8, align = "center",
                 button("prev", "backward.fill", m.previous, 1.2, false),
                 button("play", m.playSymbol, m.toggle, 1.2, true),
-                button("next", "forward.fill", m.next, 1.2, false) } } })
+                button("next", "forward.fill", m.next, 1.2, false),
+                avButton } } })
 end
