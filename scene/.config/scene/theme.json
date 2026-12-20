@@ -1,0 +1,57 @@
+{
+  "appearance" : "dark",
+  "format" : 1,
+  "mode" : "system",
+  "theme" : {
+    "id" : "rg8/mahsuri",
+    "name" : "Mahsuri",
+    "version" : "1.0.0"
+  },
+  "variants" : {
+    "dark" : {
+      "interface" : {
+        "accent" : "#d02028",
+        "background" : "#090202",
+        "border" : "#7a4d4c",
+        "currentLine" : "#130505",
+        "cursor" : "#fff2ef",
+        "error" : "#ff5c5c",
+        "foreground" : "#ecdcd9",
+        "info" : "#b48f9c",
+        "muted" : "#b69491",
+        "overlay" : "#1c0707",
+        "search" : "#4e3730",
+        "selection" : "#481010",
+        "success" : "#c98f82",
+        "surface" : "#040101",
+        "warning" : "#efb39c"
+      },
+      "terminal" : {
+        "ansi" : [
+          "#090202",
+          "#ff5c5c",
+          "#c98f82",
+          "#efb39c",
+          "#b48f9c",
+          "#e08a9a",
+          "#bf8b95",
+          "#ecdcd9",
+          "#7a4d4c",
+          "#ff7373",
+          "#e8b0a4",
+          "#ffc7b0",
+          "#cfa5b4",
+          "#f0a3b3",
+          "#d9a3ac",
+          "#fff2ef"
+        ],
+        "background" : "#090202",
+        "cursor" : "#fff2ef",
+        "cursorText" : "#090202",
+        "foreground" : "#ecdcd9",
+        "selectionBackground" : "#481010",
+        "selectionForeground" : "#fff2ef"
+      }
+    }
+  }
+}
