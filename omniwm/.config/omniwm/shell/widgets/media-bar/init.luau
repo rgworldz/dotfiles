@@ -232,6 +232,5 @@ function popout(ctx)
                 button("prev", "backward.fill", m.previous, 1.2, false),
                 button("play", m.playSymbol, m.toggle, 1.2, true),
                 button("next", "forward.fill", m.next, 1.2, false),
-                avButton } } })
                 avButton, if muteButton then muteButton else nil } } })
 end
