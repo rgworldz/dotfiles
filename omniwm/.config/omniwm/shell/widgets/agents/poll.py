@@ -21,6 +21,8 @@ each harness's own local ledger (no network):
             latest token_count rate_limits become `limits`
   freepi    ~/.free-pi/agent/sessions/**/*.jsonl message usage +
             user prompts, replies deduped by (responseId, message id)
+  omp       ~/.omp/agent/sessions/**/*.jsonl message usage +
+            user prompts, replies deduped by (responseId, message id)
   sakana    <project>/.sakana/sessions/*.jsonl (projects from
             ~/.sakana/sessions.db): cumulative token_usage deltas
             (uncached input + output) + user prompts, timestamped
@@ -316,6 +318,141 @@ def usage_freepi(home):
             "costToday": round(cost, 4) if cost else None}
 
 
+def omp_limits():
+    """Provider usage limits from `omp usage --json` (the same report the
+    TUI footer uses). Each report carries limits[] with
+    amount.{usedFraction,remainingFraction} and window.resetsAt (ms).
+    Buckets whose reset time already passed are dropped."""
+    binary = shutil.which("omp")
+    if not binary:
+        for candidate in ("/opt/homebrew/bin/omp", "/usr/local/bin/omp"):
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                binary = candidate
+                break
+    if not binary:
+        return None
+    try:
+        out = subprocess.run([binary, "usage", "--json"],
+                             capture_output=True, text=True, timeout=20)
+        parsed = json.loads(out.stdout)
+    except (ValueError, subprocess.SubprocessError, OSError):
+        return None
+    now = time.time()
+    buckets = []
+    fetched, plan = None, None
+    for report in parsed.get("reports") or []:
+        if not isinstance(report, dict):
+            continue
+        provider = report.get("provider")
+        meta = report.get("metadata") or {}
+        if plan is None:
+            candidate = meta.get("plan") or meta.get("planStatus")
+            if candidate and candidate != "none":
+                plan = candidate
+        fa = report.get("fetchedAt")
+        if isinstance(fa, (int, float)):
+            fetched = max(fetched or 0.0, fa / 1000.0)
+        for item in report.get("limits") or []:
+            if not isinstance(item, dict):
+                continue
+            amount = item.get("amount") or {}
+            frac = amount.get("usedFraction")
+            if frac is None and amount.get("remainingFraction") is not None:
+                frac = 1 - float(amount["remainingFraction"])
+            if frac is None and amount.get("used") is not None \
+                    and amount.get("limit"):
+                frac = float(amount["used"]) / float(amount["limit"])
+            if frac is None:
+                continue
+            window = item.get("window") or {}
+            resets = window.get("resetsAt")
+            resets_at = int(resets / 1000) if isinstance(resets, (int, float)) else None
+            if resets_at is not None and resets_at <= now:
+                continue
+            duration = window.get("durationMs")
+            buckets.append({
+                "id": item.get("id"),
+                "name": item.get("label") or item.get("id"),
+                "group": provider,
+                "window": window.get("id") or window.get("label"),
+                "used_percent": round(min(max(float(frac), 0.0), 1.0) * 100, 1),
+                "window_minutes": (int(duration / 60000)
+                                   if isinstance(duration, (int, float)) else None),
+                "resets_at": resets_at,
+            })
+    if not buckets:
+        return None
+    buckets.sort(key=lambda b: b["used_percent"], reverse=True)
+    primary = buckets[0]
+    secondary = buckets[1] if len(buckets) > 1 else None
+    stamp = (datetime.fromtimestamp(fetched, timezone.utc) if fetched
+             else datetime.now(timezone.utc))
+    return {"source": "omp-cli", "fetchedAt": stamp.isoformat(),
+            "plan": plan, "primary": primary, "secondary": secondary,
+            "buckets": buckets}
+
+
+def usage_omp(home):
+    """OMP (oh-my-pi) ledgers live in ~/.omp/agent/sessions/<cwd>/
+    <ts>_<id>.jsonl: `message` lines for user/assistant. Assistant usage
+    carries input/output/cacheRead/cacheWrite (reasoningTokens is already
+    part of output) and cost.total. Replies deduped by (responseId, id).
+    Provider usage limits come from `omp usage --json` (see omp_limits)."""
+    root = os.path.join(home, "agent", "sessions")
+    paths = recent_jsonl(root, local_midnight_ts() - 86400)
+    limits = omp_limits()
+    if not paths and limits is None:
+        return None
+    start = local_midnight_ts()
+    tokens, prompts, cost = 0, 0, 0.0
+    sessions = set()
+    seen_replies, seen_prompts = set(), set()
+    for path in paths:
+        sid, active = None, False
+        for d in iter_lines([path]):
+            if d.get("type") == "session" and d.get("id"):
+                sid = d["id"]
+            if d.get("type") != "message":
+                continue
+            dt = parse_ts(d.get("timestamp", ""))
+            if not dt or dt.timestamp() < start:
+                continue
+            msg = d.get("message") or {}
+            role = msg.get("role")
+            if role == "assistant":
+                active = True
+                usage = msg.get("usage") or {}
+                key = (msg.get("responseId") or d.get("responseId"),
+                       d.get("id"))
+                if key in seen_replies:
+                    continue
+                seen_replies.add(key)
+                tokens += (int(usage.get("input", 0))
+                           + int(usage.get("output", 0))
+                           + int(usage.get("cacheWrite", 0)))
+                c = usage.get("cost")
+                if isinstance(c, dict):
+                    cost += float(c.get("total") or 0)
+            elif role == "user":
+                content = msg.get("content")
+                is_prompt = bool(content.strip()) if isinstance(content, str) else \
+                    isinstance(content, list) and any(
+                        isinstance(b, dict) and b.get("type") == "text"
+                        and str(b.get("text", "")).strip() for b in content)
+                key = d.get("id") or msg.get("timestamp")
+                if is_prompt and key not in seen_prompts:
+                    seen_prompts.add(key)
+                    active = True
+                    prompts += 1
+        if active and sid:
+            sessions.add(sid)
+    usage = {"tokensToday": tokens, "promptsToday": prompts,
+             "sessionsToday": len(sessions),
+             "costToday": round(cost, 4) if cost else None}
+    if limits:
+        usage["limits"] = limits
+    return usage
+
 def usage_agy(_home):
     """Limits from the agy CLI's own /usage JSON (Omarchy's agy source):
     command.data.groups[].buckets[] carry remaining_fraction + reset_time
@@ -506,6 +643,7 @@ COLLECTORS = [
     Collector("pi", "Pi", "pi", ".pi"),
     Collector("freepi", "Freepi", "free-pi-cli", ".free-pi", usage_freepi,
               aliases=("free-pi",)),
+    Collector("omp", "OMP", "omp", ".omp", usage_omp),
     Collector("sakana", "Sakana AI", "sakana", ".sakana", usage_sakana),
     Collector("freebuff", "Freebuff", "freebuff", ".config/manicode",
               usage_freebuff),

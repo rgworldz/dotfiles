@@ -67,6 +67,11 @@ return {
             title = "Track Freepi",
             default = true,
         },
+        trackOmp = {
+            type = "boolean",
+            title = "Track OMP",
+            default = true,
+        },
         trackCursor = {
             type = "boolean",
             title = "Track Cursor",

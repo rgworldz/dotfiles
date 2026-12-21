@@ -366,6 +366,7 @@ return {
                     trackVibe = false,
                     trackPi = false,
                     trackFreepi = true,
+                    trackOmp = true,
                     trackCursor = false,
                     trackGemini = false,
                     trackAider = false,

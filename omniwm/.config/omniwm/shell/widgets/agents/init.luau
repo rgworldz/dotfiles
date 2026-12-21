@@ -12,12 +12,12 @@ local look = require("../lib/look")
 
 local ORDER = { opencode = 1, claude = 2, codex = 3, grok = 4, agy = 5,
     cursor = 6, gemini = 7, qwen = 8, copilot = 9, vibe = 10, pi = 11, aider = 12,
-    freepi = 13, sakana = 14, freebuff = 15 }
+    freepi = 13, omp = 14, sakana = 15, freebuff = 16 }
 local LABELS = { opencode = "OpenCode", claude = "Claude", codex = "Codex",
     grok = "Grok", agy = "Antigravity", cursor = "Cursor", gemini = "Gemini",
     qwen = "Qwen Code", copilot = "Copilot", vibe = "Mistral Vibe",
-    pi = "Pi", aider = "Aider", freepi = "Freepi", sakana = "Sakana AI",
-    freebuff = "Freebuff" }
+    pi = "Pi", aider = "Aider", freepi = "Freepi", omp = "OMP",
+    sakana = "Sakana AI", freebuff = "Freebuff" }
 local STALE_AFTER = 60
 
 local function parse(ctx)
@@ -133,24 +133,29 @@ function render(ctx)
     if running == 0 and not showIdle(ctx) and not anyLimitBar(ctx, m) then
         return ui.box{ w = 0, h = 0 }
     end
-    local color = if running > 0 then "accent" else "secondaryForeground"
     local help = if m == nil then "Agents — tracker not running"
         elseif m.stale then "Agents — tracker data stale"
         else summary(m) .. " · " .. m.skills .. " skills in ~/.agents"
-    -- Flask logo in the bar; running/idle distinction uses accent vs secondary colour.
-    local glyph = look.barGlyph(ctx, { name = "flask", size = 14 * scale, color = color })
+    -- Flask logo in the bar, in the default widget colour.
+    local glyph = look.barGlyph(ctx, { name = "flask", size = 14 * scale })
     if vertical then
         return look.bar(ctx, { onClick = ui.popout, help = help, gap = 1,
             glyph,
             if running > 0 then look.text{ text = tostring(running), size = 10 * scale,
-                weight = "medium", color = color } else nil })
+                weight = "medium" } else nil })
     end
-    -- Fixed-width count slot so start/stop never resizes the bar.
-    local slot = ui.stack{ key = "count", w = 12 * scale, align = "leading",
-        if running > 0 then look.text{ text = tostring(running), size = 13 * scale,
-            weight = "medium", color = color } else nil }
+    -- Count only while running; idle keeps just the flask, no reserved
+    -- slot — a start/stop resize is preferable to a permanent blank.
+    if running > 0 then
+        -- Fixed-width count slot so start/stop never resizes the bar.
+        local slot = ui.stack{ key = "count", w = 12 * scale, align = "leading",
+            look.text{ text = tostring(running), size = 13 * scale,
+                weight = "medium" } }
+        return look.bar(ctx, { onClick = ui.popout, help = help, gap = 1 * scale,
+            glyph, slot })
+    end
     return look.bar(ctx, { onClick = ui.popout, help = help, gap = 1 * scale,
-        glyph, slot })
+        glyph })
 end
 
 -- Subscription usage meter (track + filled portion), following the
