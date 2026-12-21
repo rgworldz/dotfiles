@@ -333,7 +333,6 @@ return {
         duskline = {
             center = {},
             leading = {
-                "bar-pad",
                 "apple-menu",
                 "workspaces",
                 "scratchpads",
@@ -341,14 +340,11 @@ return {
             },
             trailing = {
                 "media-bar",
-                "omniwm",
                 "volume",
                 "wifi",
                 "battery-details",
                 "agents",
-                "control-center",
                 "clock",
-                "bar-pad-end",
             },
             widgets = {
                 ["audio-visualizer"] = {
@@ -387,9 +383,6 @@ return {
                 clock = {
                     date = false,
                     icon = false,
-                },
-                omniwm = {
-                    iconColor = "#e1d1e4ff",
                 },
                 ["media-island"] = {
                     showFocusRibbon = false,
@@ -434,14 +427,10 @@ return {
                 "workspaces",
                 "apple-menu",
                 "clock",
-                "control-center",
-                "omniwm",
                 "battery-details",
                 "wifi",
                 "volume",
                 "scratchpads",
-                "bar-pad",
-                "bar-pad-end",
                 "media-bar",
                 "agents",
                 "notifications",
