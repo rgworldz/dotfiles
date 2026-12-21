@@ -1,0 +1,123 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+palette = "scene"
+
+format = """
+[░▒▓](fg:accent_cyan)\
+$os\
+[](bg:pill_dir fg:accent_cyan)\
+$directory\
+[](fg:pill_dir bg:pill_vcs)\
+$git_branch\
+$git_status\
+$jj_bookmark\
+$jj_status\
+[](fg:pill_vcs bg:pill_lang)\
+$nodejs\
+$bun\
+$rust\
+$golang\
+$php\
+[](fg:pill_lang bg:pill_time)\
+$time\
+[ ](fg:pill_time)\
+\n$character"""
+
+[palettes.scene]
+accent_cyan = "#bf8b95"
+accent_green = "#c98f82"
+accent_pink = "#e08a9a"
+accent_coral = "#ff5c5c"
+ink_dark = "#090202"
+muted_fg = "#ecdcd9"
+pill_dir = "#d02028"
+pill_vcs = "#292120"
+pill_lang = "#1b1313"
+pill_time = "#100908"
+
+[directory]
+style = "bold fg:ink_dark bg:pill_dir"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[directory.substitutions]
+"Documents" = "󰈙 "
+"Downloads" = " "
+"Music" = " "
+"Pictures" = " "
+"Movies" = " "
+"Developer" = "󰲋 "
+"Projects" = " "
+"Others" = " "
+
+[character]
+disabled = false
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
+vimcmd_symbol = "[:](bold fg:accent_cyan)"
+vimcmd_visual_symbol = "[V](bold fg:accent_pink)"
+vimcmd_replace_symbol = "[R](bold fg:accent_coral)"
+vimcmd_replace_one_symbol = "[R](bold fg:accent_coral)"
+
+[git_branch]
+symbol = ""
+style = "bg:pill_vcs"
+format = '[[ $symbol $branch ](fg:accent_green bg:pill_vcs)]($style)'
+
+[git_status]
+style = "bg:pill_vcs"
+format = '[[($all_status$ahead_behind )](fg:accent_pink bg:pill_vcs)]($style)'
+
+[jj_bookmark]
+symbol = ""
+style = "bg:pill_vcs"
+format = '[[ $symbol $bookmark(@$remote)$diverged( \\(+$overflow_count others\\)) ](fg:accent_green bg:pill_vcs)]($style)'
+
+[jj_status]
+style = "bg:pill_vcs"
+format = '[[($all )](fg:accent_pink bg:pill_vcs)]($style)'
+
+[nodejs]
+symbol = ""
+style = "bg:pill_lang"
+# No ($version): skips the `node --version` subprocess that occasionally
+# exceeded starship's 500ms command timeout.
+format = '[[ $symbol ](fg:accent_green bg:pill_lang)]($style)'
+
+[bun]
+symbol = ""
+style = "bg:pill_lang"
+format = '[[ $symbol ($version) ](fg:accent_cyan bg:pill_lang)]($style)'
+
+[rust]
+symbol = ""
+style = "bg:pill_lang"
+format = '[[ $symbol ($version) ](fg:accent_coral bg:pill_lang)]($style)'
+
+[golang]
+symbol = ""
+style = "bg:pill_lang"
+format = '[[ $symbol ($version) ](fg:accent_cyan bg:pill_lang)]($style)'
+
+[php]
+symbol = ""
+style = "bg:pill_lang"
+format = '[[ $symbol ($version) ](fg:accent_pink bg:pill_lang)]($style)'
+
+[time]
+disabled = true
+time_format = "%R" # Hour:Minute Format
+style = "bg:pill_time"
+format = '[[  $time ](fg:muted_fg bg:pill_time)]($style)'
+
+[os]
+style = "bg:accent_cyan fg:ink_dark"
+format = "[ $symbol ]($style)"
+disabled = false
+
+[os.symbols]
+Macos = "󰀵"
+Linux = "󰌽"
+Arch = "󰣇"
+EndeavourOS = ""
