@@ -1,9 +1,14 @@
 -- SPDX-License-Identifier: GPL-2.0-only
 -- Single-strip audio visualizer (rebuilt 2026-12-13).
--- Host-driven spectrum bars: ui.shape{spectrum=...} masked into ui.glass,
--- OmniWM feeds levels and springs each bar; no polling or timers in Luau.
--- Toggle gate below: on by default; `shell trigger … toggle-av` or
--- `av_enabled = "0"` renders a layout spacer instead of the strip.
+-- Host-driven spectrum: ui.shape{spectrum=...} masked into ui.glass,
+-- OmniWM feeds levels and springs each element; no polling or timers in Luau.
+-- Flame mode (default): each band is a vertical-gradient rounded "tongue"
+-- (hot yellow core at the base -> dark ember tip) over a bright core
+-- tongue. Spectrum shapes must be rectangular (host rejects ellipse
+-- masks), so the flame comes from the gradient, not the outline.
+-- Flat mode: plain rounded bars in `color`. Toggle gate below:
+-- on by default; `shell trigger … toggle-av` or `av_enabled = "0"` renders
+-- a layout spacer instead of the strip.
 -- Requires System Audio Recording permission for OmniWM (see popout).
 
 local look = require("../lib/look")
@@ -14,6 +19,86 @@ local function num(ctx, name, default)
         return v
     end
     return default
+end
+
+-- Fire palette, hottest (base of the flame) -> coldest (tip).
+-- Hex only (no role names) so the look holds regardless of theme.
+local FLAME_BASE = "#fef08a" -- near-white yellow: hot core
+local FLAME_MID = "#f97316" -- orange
+local FLAME_TIP = "#7f1d1d" -- dark ember red
+
+-- One flame tongue: a vertical-gradient rounded rect whose base glows
+-- `base` and tip fades to `tip`, masked by its own spectrum shape so the
+-- host springs its height. The gradient is on the glass (paint), the
+-- rounded rect is on the shape (mask) -- one shape per glass, as the
+-- host requires. A deterministic lean (from the band index) makes the
+-- tongues flicker sideways like flame instead of standing as columns.
+-- Inset is low so quiet bands still show a sliver of the hot base
+-- (the reference's ember base) instead of vanishing.
+local function flameTongue(index, bars, w, h, gain, base, tip)
+    return ui.glass{
+        key = "av-tongue-" .. index, w = w, h = h,
+        gradient = { from = base, to = tip, angle = 90 },
+        backdrop = false, blend = 0,
+        ui.shape{
+            key = "av-tongue-" .. index .. "-shape",
+            w = w, h = h, radius = w * 0.45, hit = false, rotate = math.sin(index * 1.7) * 6,
+            spectrum = {
+                band = (index - 0.5) / bars,
+                taper = 1,
+                gain = gain,
+                inset = 2,
+                threshold = 1,
+                response = 0.276,
+                bounce = 0.43,
+            },
+        },
+    }
+end
+
+-- Hot core: a narrower, brighter tongue over the flame, drawn on top
+-- (inserted after the main tongue in the cell stack). Same lean as its
+-- tongue, so the core stays centred on the flame.
+local function flameCore(index, bars, w, h, gain)
+    return ui.glass{
+        key = "av-core-" .. index, w = w, h = h,
+        gradient = { from = "#fffbeb", to = FLAME_BASE, angle = 90 },
+        backdrop = false, blend = 0,
+        ui.shape{
+            key = "av-core-" .. index .. "-shape",
+            w = w, h = h, radius = w * 0.45, hit = false, rotate = math.sin(index * 1.7) * 6,
+            spectrum = {
+                band = (index - 0.5) / bars,
+                taper = 1,
+                gain = gain * 1.25,
+                inset = 2,
+                threshold = 1,
+                response = 0.276,
+                bounce = 0.43,
+            },
+        },
+    }
+end
+
+-- Flat mode: the pre-flame rounded bar, unchanged behaviour.
+local function flatBar(index, bars, w, h, gain, color)
+    return ui.glass{
+        key = "av-bar-" .. index, w = w, h = h,
+        fill = color, backdrop = false, blend = 0,
+        ui.shape{
+            key = "av-bar-" .. index .. "-shape",
+            w = w, h = h, radius = w * 0.45, hit = false,
+            spectrum = {
+                band = (index - 0.5) / bars,
+                taper = 1,
+                gain = gain,
+                inset = 4,
+                threshold = 1,
+                response = 0.276,
+                bounce = 0.43,
+            },
+        },
+    }
 end
 
 function render(ctx)
@@ -27,6 +112,7 @@ function render(ctx)
     end
     local heightOpt = math.clamp(num(ctx, "height", 0), 0, 400)
     local gain = math.clamp(num(ctx, "sensitivity", 1.2), 0.3, 3)
+    local flame = (ctx.data.settings or {}).flame ~= false
     local color = (ctx.data.settings or {}).color
     if type(color) ~= "string" or color == "" then
         color = "accent"
@@ -36,6 +122,11 @@ function render(ctx)
     local areaH = if heightOpt > 0 then heightOpt else math.max(8, (barHeight - 8) * 0.72)
     local spread = fillWidth > 0
     local cellW = if spread then math.max(barWidth, fillWidth / bars) else barWidth + 2
+    -- Tongues overlap their neighbours (wider than the cell), so the
+    -- spectrum shapes merge into one continuous flame ridge instead of
+    -- separated capsules. The core is most of the tongue, so the bright
+    -- peaks merge into the mass too.
+    local tongueW = if spread then math.max(6, cellW * 1.25) else math.max(6, barWidth + 4)
 
     local props = { onClick = ui.popout, help = "Audio Visualizer",
         gap = if spread then 0 else 2,
@@ -44,26 +135,17 @@ function render(ctx)
         props.w = fillWidth
     end
     for index = 1, bars do
-        props[#props + 1] = ui.stack{
-            key = "av-cell-" .. index, w = cellW, h = areaH, align = "bottom",
-            ui.glass{
-                key = "av-bar-" .. index, w = barWidth, h = areaH + 2,
-                fill = color, backdrop = false, blend = 0,
-                ui.shape{
-                    key = "av-bar-" .. index .. "-shape",
-                    w = barWidth, h = areaH + 2, radius = barWidth * 0.45, hit = false,
-                    spectrum = {
-                        band = (index - 0.5) / bars,
-                        taper = 1,
-                        gain = gain,
-                        inset = 4,
-                        threshold = 1,
-                        response = 0.276,
-                        bounce = 0.43,
-                    },
-                },
-            },
-        }
+        local cell = { key = "av-cell-" .. index, w = cellW, h = areaH, align = "bottom" }
+        if flame then
+            local t = (index - 0.5) / bars
+            -- High bands burn hottest (yellow base); low bands stay orange.
+            cell[#cell + 1] = flameTongue(index, bars, tongueW, areaH + 2, gain,
+                if t > 0.5 then FLAME_BASE else FLAME_MID, FLAME_TIP)
+            cell[#cell + 1] = flameCore(index, bars, math.max(3, math.floor(tongueW * 0.7 + 0.5)), areaH + 2, gain)
+        else
+            cell[#cell + 1] = flatBar(index, bars, barWidth, areaH + 2, gain, color)
+        end
+        props[#props + 1] = ui.stack(cell)
     end
     return ui.row(props)
 end

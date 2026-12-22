@@ -36,9 +36,14 @@ return {
         },
         color = {
             type = "string",
-            title = "Color (role or #rrggbb)",
+            title = "Color (role or #rrggbb, flat mode only)",
             default = "accent",
             maxLength = 64,
+        },
+        flame = {
+            type = "boolean",
+            title = "Flame tongues (off = flat bars)",
+            default = true,
         },
         sensitivity = {
             type = "number",
