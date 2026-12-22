@@ -3,7 +3,7 @@
 -- Host-driven spectrum: ui.shape{spectrum=...} masked into ui.glass,
 -- OmniWM feeds levels and springs each element; no polling or timers in Luau.
 -- Flame mode (default): each band is a vertical-gradient rounded "tongue"
--- (hot yellow core at the base -> dark ember tip) over a bright core
+-- (hot red core at the base -> dark ember tip) over a bright core
 -- tongue. Spectrum shapes must be rectangular (host rejects ellipse
 -- masks), so the flame comes from the gradient, not the outline.
 -- Flat mode: plain rounded bars in `color`. Toggle gate below:
@@ -23,9 +23,9 @@ end
 
 -- Fire palette, hottest (base of the flame) -> coldest (tip).
 -- Hex only (no role names) so the look holds regardless of theme.
-local FLAME_BASE = "#fef08a" -- near-white yellow: hot core
-local FLAME_MID = "#f97316" -- orange
-local FLAME_TIP = "#7f1d1d" -- dark ember red
+local FLAME_BASE = "#ff4500" -- hot orange-red core
+local FLAME_MID = "#dc2626" -- flame red
+local FLAME_TIP = "#450a0a" -- dark ember red
 
 -- One flame tongue: a vertical-gradient rounded rect whose base glows
 -- `base` and tip fades to `tip`, masked by its own spectrum shape so the
@@ -62,7 +62,7 @@ end
 local function flameCore(index, bars, w, h, gain)
     return ui.glass{
         key = "av-core-" .. index, w = w, h = h,
-        gradient = { from = "#fffbeb", to = FLAME_BASE, angle = 90 },
+        gradient = { from = "#ffedd5", to = FLAME_BASE, angle = 90 },
         backdrop = false, blend = 0,
         ui.shape{
             key = "av-core-" .. index .. "-shape",
@@ -138,7 +138,7 @@ function render(ctx)
         local cell = { key = "av-cell-" .. index, w = cellW, h = areaH, align = "bottom" }
         if flame then
             local t = (index - 0.5) / bars
-            -- High bands burn hottest (yellow base); low bands stay orange.
+            -- High bands burn hottest (bright red base); low bands stay deep red.
             cell[#cell + 1] = flameTongue(index, bars, tongueW, areaH + 2, gain,
                 if t > 0.5 then FLAME_BASE else FLAME_MID, FLAME_TIP)
             cell[#cell + 1] = flameCore(index, bars, math.max(3, math.floor(tongueW * 0.7 + 0.5)), areaH + 2, gain)
