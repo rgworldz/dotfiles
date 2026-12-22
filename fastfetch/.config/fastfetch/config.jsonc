@@ -1,9 +1,14 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "auto",
+    "type": "kitty",
+    "source": "~/.config/fastfetch/mahsuri_dragon.gif",
+    "width": 30,
+    "height": 12,
+    "animationFrame": 0,
     "padding": {
       "top": 0,
+      "left": 0,
       "right": 3
     }
   },
@@ -18,9 +23,6 @@
     }
   },
   "modules": [
-    "break",
-    "break",
-    "break",
     "break",
     {
       "type": "command",
