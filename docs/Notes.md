@@ -72,6 +72,12 @@ apply. To undo later:
 stow -D fish kitty btop fastfetch starship
 ```
 
+`fastfetch`'s kitty logo GIF (`mahsuri_dragon.gif`) is tracked in this repo under
+`fastfetch/.config/fastfetch/` and symlinked to `~/.config/fastfetch/` by the stow
+above — no separate copy needed on a new machine. It only renders in a
+kitty-graphics terminal (Rex/ghostty, kitty, wezterm); elsewhere fastfetch
+falls back to the ASCII logo.
+
 ## 5. Install fish plugins
 
 `fisher` itself is vendored in this repo, so this works right after stowing:
