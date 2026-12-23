@@ -12,5 +12,5 @@ options=(
 borders "${options[@]}"
 
 # >>> Scene: managed include. Remove this block to detach Scene. >>>
-borders active_color=0xffb0eaf4 inactive_color=0xff39659b
+borders active_color=0xff509475 inactive_color=0xff53685b
 # <<< Scene <<<

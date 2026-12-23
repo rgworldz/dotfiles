@@ -357,10 +357,10 @@ return {
                     active = true,
                     showIdle = false,
                     trackOpencode = true,
-                    trackClaude = true,
-                    trackCodex = true,
+                    trackClaude = false,
+                    trackCodex = false,
                     trackGrok = false,
-                    trackAgy = true,
+                    trackAgy = false,
                     trackQwen = false,
                     trackCopilot = false,
                     trackVibe = false,
@@ -370,6 +370,7 @@ return {
                     trackCursor = false,
                     trackGemini = false,
                     trackAider = false,
+                    trackSakana = false,
                 },
                 ["battery-details"] = {
                     percent = "off",
@@ -392,6 +393,9 @@ return {
                 ["active-window"] = {
                     maxWidth = 190.0,
                     display = "icon_and_text",
+                },
+                omniwm = {
+                    iconColor = "#c1c497ff",
                 },
             },
             workspaceBar = {
