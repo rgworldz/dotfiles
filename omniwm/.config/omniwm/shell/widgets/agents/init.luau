@@ -136,8 +136,8 @@ function render(ctx)
     local help = if m == nil then "Agents — tracker not running"
         elseif m.stale then "Agents — tracker data stale"
         else summary(m) .. " · " .. m.skills .. " skills in ~/.agents"
-    -- Flask logo in the bar, in the default widget colour.
-    local glyph = look.barGlyph(ctx, { name = "flask", size = 14 * scale })
+    -- Flame logo in the bar, in the default widget colour.
+    local glyph = look.barGlyph(ctx, { name = "flame.fill", size = 14 * scale })
     if vertical then
         return look.bar(ctx, { onClick = ui.popout, help = help, gap = 1,
             glyph,
@@ -165,7 +165,7 @@ local function limitBar(pct)
     local filled = track * math.clamp(pct, 0, 100) / 100
     local color = if pct >= 90 then "#e5534b" elseif pct >= 75 then "#d29922" else "accent"
     return ui.row{ gap = 6,
-        look.text{ text = "🧪", size = 12 },
+        look.text{ text = "🔥", size = 12 },
         ui.stack{ w = track, h = 5, radius = 2, fill = "foreground/0.12",
             ui.box{ align = "leading", dx = 0, w = filled, h = 5, radius = 2, fill = color } },
         look.text{ text = pct .. "%", size = 11, color = "secondaryForeground" } }
@@ -257,7 +257,7 @@ function popout(ctx)
     end
     local group = { w = width }
     group[#group + 1] = ui.row{ w = width - 24, gap = 8,
-        look.glyph{ name = "flask", w = 16, h = 16, color = "secondaryForeground" },
+        look.glyph{ name = "flame.fill", w = 16, h = 16, color = "secondaryForeground" },
         look.text{ text = heroLine(m), size = 13, weight = "medium", grow = 1,
             maxWidth = look.width - 64 } }
     for _, name in ipairs(m.order) do
