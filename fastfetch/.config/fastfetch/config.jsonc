@@ -3,8 +3,8 @@
   "logo": {
     "type": "kitty",
     "source": "~/.config/fastfetch/mahsuri_dragon.gif",
-    "width": 30,
-    "height": 12,
+    "width": 40,
+    "height": 16,
     "animationFrame": 0,
     "padding": {
       "top": 0,
@@ -15,7 +15,7 @@
   "display": {
     "separator": "  ",
     "color": {
-      "keys": "cyan"
+      "keys": "#ccdae4"
     },
     "key": {
       "type": "both",
@@ -29,13 +29,13 @@
       "key": "os",
       "keyIcon": "┌─  ",
       "text": "printf 'macOS Golden Gate'",
-      "keyColor": "#fe6ab9"
+      "keyColor": "#b0eaf4"
     },
     {
       "type": "uptime",
       "key": "uptime",
       "keyIcon": "└─  ",
-      "keyColor": "#e491e9"
+      "keyColor": "#f0b7f2"
     },
     "break",
     {
@@ -43,21 +43,21 @@
       "format": "{pretty-name}",
       "key": "shell",
       "keyIcon": "┌─  ",
-      "keyColor": "#f1ca47"
+      "keyColor": "#ffe79d"
     },
     {
       "type": "command",
       "key": "prompt",
       "keyIcon": "├─ 󰞷 ",
       "text": "command -v starship >/dev/null 2>&1 && printf 'starship' || printf 'Unknown'",
-      "keyColor": "#81dd85"
+      "keyColor": "#b5f0b5"
     },
     {
       "type": "command",
       "key": "term",
       "keyIcon": "├─  ",
       "text": "case \"$(printf %s \"${TERM_PROGRAM:-}\" | tr '[:upper:]' '[:lower:]')\" in *rex*) printf 'Rex';; *) printf '%s' \"${TERM_PROGRAM:-Unknown}\";; esac",
-      "keyColor": "#7ab4fe"
+      "keyColor": "#a8ceff"
     },
     {
       "type": "command",
@@ -67,14 +67,14 @@
       "conditions": {
         "succeeded": true
       },
-      "keyColor": "#faa2ff"
+      "keyColor": "#b0eaf4"
     },
     {
       "type": "command",
       "key": "wm",
       "keyIcon": "└─ 󰖲 ",
-      "text": "pgrep -x AeroSpace >/dev/null && printf 'AeroSpace' || printf 'Quartz Compositor'",
-      "keyColor": "#14dfe0"
+      "text": "if pgrep -x OmniWM >/dev/null; then printf 'OmniWM'; elif pgrep -x AeroSpace >/dev/null; then printf 'AeroSpace'; else printf 'Quartz Compositor'; fi",
+      "keyColor": "#87f3f2"
     },
     "break",
     {

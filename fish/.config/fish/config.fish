@@ -100,6 +100,7 @@ if status is-interactive
 
     # Quick tool wrappers (passing $argv enables arguments like target directory for yazi)
     function fetch --description "Run fastfetch"
+        python3 ~/.config/fastfetch/sync-scene-theme.py
         fastfetch $argv
     end
 
