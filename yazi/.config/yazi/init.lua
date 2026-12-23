@@ -1,15 +1,15 @@
 local scene = {
-	accent = "#d02028",
-	background = "#090202",
-	magenta = "#e08a9a",
-	red = "#ff5c5c",
-	muted_background = "#292120",
-	foreground = "#ecdcd9",
-	deep_background = "#100908",
-	green = "#c98f82",
-	yellow = "#efb39c",
-	cyan = "#bf8b95",
-	muted = "#b69491",
+	accent = "#b0eaf4",
+	background = "#0b376a",
+	magenta = "#f0b7f2",
+	red = "#ffb5ac",
+	muted_background = "#264e7b",
+	foreground = "#ccdae4",
+	deep_background = "#113c6e",
+	green = "#b5f0b5",
+	yellow = "#ffe79d",
+	cyan = "#87f3f2",
+	muted = "#80aace",
 }
 
 require("yatline"):setup({
